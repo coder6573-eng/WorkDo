@@ -2,64 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WorkDo — Build your next idea</title>
-<meta name="description" content="WorkDo — a visual workspace for building and publishing projects.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f8fc">
+<meta name="description" content="WorkDo — turn ideas into working web and mobile apps.">
+<title>WorkDo — Build something real</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23665be8'/%3E%3Ctext x='20' y='27' font-size='23' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EW%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="nav">
-  <a class="brand" href="#top"><span class="brand-mark">W</span><span>WorkDo</span></a>
-  <nav class="nav-links">
-    <a href="#product">Product</a>
-    <a href="#showcase">Showcase</a>
-    <a href="#templates">Templates</a>
-    <a href="#styles">Styles</a>
-    <a href="#pricing">Pricing</a>
-  </nav>
-  <div class="nav-actions"><a class="muted-link" href="#docs">Docs</a><button class="dark-btn" data-action="start">Start building</button></div>
-  <button class="menu-btn" aria-label="Open menu">☰</button>
-</header>
-
-<main id="top">
-<section class="hero">
-  <div class="eyebrow">A workspace for making things</div>
-  <h1>Turn an idea into<br><em>something real.</em></h1>
-  <p class="hero-copy">Describe what you want to build. WorkDo helps you shape it, improve it, and publish it — without getting lost in the process.</p>
-  <div class="hero-actions"><button class="dark-btn large" data-action="start">Start building free <span>→</span></button><a class="text-btn" href="#product">See how it works ↓</a></div>
-  <div class="hero-note">No credit card required · Free workspace included</div>
-</section>
-
-<section class="visual-band">
-  <div class="window">
-    <div class="window-bar"><span></span><span></span><span></span><div class="window-title">workdo / project</div></div>
-    <div class="window-body">
-      <aside><div class="side-logo">W</div><div class="side-item active">Overview</div><div class="side-item">Projects</div><div class="side-item">Templates</div><div class="side-item">Settings</div></aside>
-      <div class="workspace"><div class="crumb">Workspace / New project</div><div class="project-head"><div><p class="tiny">YOUR NEXT PROJECT</p><h2>Build something useful.</h2></div><button class="small-btn">Publish ↗</button></div><div class="prompt-box"><span class="spark">✦</span><span>Describe what you want to make...</span><span class="kbd">⌘ ↵</span></div><div class="cards"><div class="mini-card"><b>Idea</b><p>Define the problem clearly.</p></div><div class="mini-card"><b>Build</b><p>Turn the plan into working UI.</p></div><div class="mini-card"><b>Publish</b><p>Share it with the world.</p></div></div></div>
+<div id="app" class="app-frame">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#/home" aria-label="WorkDo home"><span class="brand-mark">W</span><span>WorkDo</span><span class="brand-beta">BETA</span></a>
+    <div class="space-switcher"><span class="space-avatar">P</span><span><b>Personal space</b><small>Free workspace</small></span><span class="chevron">⌄</span></div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a href="#/home" data-route="home"><span class="nav-ico">⌂</span>Home</a>
+      <a href="#/projects" data-route="projects"><span class="nav-ico">▦</span>Projects</a>
+      <a href="#/templates" data-route="templates"><span class="nav-ico">▤</span>Templates</a>
+      <a href="#/components" data-route="components"><span class="nav-ico">◫</span>Components</a>
+      <a href="#/styles" data-route="styles"><span class="nav-ico">◐</span>Website styles</a>
+      <a href="#/assets" data-route="assets"><span class="nav-ico">▧</span>Asset library</a>
+      <div class="nav-divider"></div>
+      <a href="#/skills" data-route="skills"><span class="nav-ico">✳</span>Skill center</a>
+      <a href="#/agents" data-route="agents"><span class="nav-ico">⌘</span>Agent connector</a>
+      <a href="#/packaging" data-route="packaging"><span class="nav-ico">▣</span>App packaging</a>
+      <a href="#/docs" data-route="docs"><span class="nav-ico">▣</span>Documentation</a>
+      <div class="nav-divider"></div>
+      <a href="#/pricing" data-route="pricing"><span class="nav-ico">◇</span>Plans & credits</a>
+      <a href="#/settings" data-route="settings"><span class="nav-ico">⚙</span>Settings</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="local-status"><span class="status-dot"></span><span><b>Local workspace</b><small>Saved on this device</small></span></div>
+      <button class="profile-button" id="profileButton"><span class="profile-avatar">S</span><span><b>Workspace owner</b><small>Local profile</small></span><span class="chevron">···</span></button>
     </div>
+  </aside>
+  <div class="main-column">
+    <header class="topbar">
+      <button class="icon-button mobile-menu" id="mobileMenu" aria-label="Open navigation">☰</button>
+      <div class="breadcrumbs" id="breadcrumbs"><span>Personal space</span><i>/</i><b>Home</b></div>
+      <div class="topbar-actions"><button class="top-credit" id="creditButton"><span class="credit-spark">✦</span> Local mode</button><button class="icon-button" id="helpButton" aria-label="Help">?</button><button class="avatar-small" id="accountButton">S</button></div>
+    </header>
+    <main id="view" class="view" tabindex="-1"></main>
   </div>
-</section>
-
-<section class="intro" id="product"><div class="section-label">01 — PRODUCT</div><div class="split"><h2>From blank page<br>to finished project.</h2><div><p>WorkDo keeps the messy middle visible. Start with a description, work through the result, and make changes until it feels right.</p><a href="#templates" class="arrow-link">Explore the workflow →</a></div></div>
-<div class="steps"><article><span>01</span><h3>Describe it</h3><p>Start with a plain-language idea. No technical brief required.</p><div class="step-art prompt-art">“Build me a clean portfolio for a student developer.”</div></article><article><span>02</span><h3>Use & improve</h3><p>Preview the result, spot what is missing, and iterate quickly.</p><div class="step-art mock-art"><div></div><div></div><div></div></div></article><article><span>03</span><h3>Publish</h3><p>Take the finished project out of the workspace and share it.</p><div class="step-art publish-art">READY <strong>→</strong></div></article></div></section>
-
-<section class="showcase" id="showcase"><div class="section-label">02 — SHOWCASE</div><div class="split"><h2>Things made<br>with WorkDo.</h2><p>Small ideas, useful tools, strange experiments. A project becomes real when you can use it.</p></div><div class="show-grid"><article><span>01</span><h3>Another World</h3><p>Interactive experience</p><a href="#" data-toast="Opening Another World">Open project ↗</a></article><article><span>02</span><h3>Craf-te</h3><p>Creative portfolio</p><a href="#" data-toast="Opening Craf-te">Open project ↗</a></article><article><span>03</span><h3>Power Forecast</h3><p>Data dashboard</p><a href="#" data-toast="Opening Power Forecast">Open project ↗</a></article><article><span>04</span><h3>BriefAI</h3><p>AI workflow</p><a href="#" data-toast="Opening BriefAI">Open project ↗</a></article></div></section>
-
-<section class="templates" id="templates"><div class="section-label">03 — TEMPLATES</div><div class="split"><h2>Start from<br>something good.</h2><p>Use a template as a starting point, then make it yours. Every template below is interactive in this demo.</p></div><div class="template-grid" id="templateGrid"></div></section>
-
-<section class="styles" id="styles"><div class="section-label">04 — STYLES</div><div class="split"><h2>Choose a visual<br>language.</h2><p>Start with a direction and let the details follow. Switch styles to preview the same workspace differently.</p></div><div class="style-grid"><button class="style-card selected" data-style="apple"><b>Apple</b><span>Oversized type · whitespace · quiet details</span></button><button class="style-card" data-style="stripe"><b>Stripe</b><span>Gradient · cards · technical energy</span></button><button class="style-card" data-style="notion"><b>Notion</b><span>Warm canvas · document-first · calm</span></button><button class="style-card disabled"><b>Developer Dark</b><span>Coming soon</span></button></div></section>
-
-<section class="components"><div class="section-label">05 — COMPONENTS</div><div class="component-row"><div><h2>Build with<br>simple pieces.</h2><p>Buttons, cards, prompts, panels and navigation — designed to work together.</p></div><div class="component-demo"><button class="dark-btn">Primary action</button><button class="outline-btn">Secondary</button><span class="pill">Live component</span></div></div></section>
-
-<section class="docs" id="docs"><div class="section-label">06 — DOCS</div><div class="docs-card"><div><span class="tiny">WORKDO DOCS</span><h2>Learn the system.<br>Build with confidence.</h2></div><div class="doc-links"><a href="#" data-toast="Getting Started selected">Getting Started →</a><a href="#" data-toast="Building Apps selected">Building Apps →</a><a href="#" data-toast="Publishing selected">Publishing →</a><a href="#" data-toast="Integrations selected">Integrations →</a></div></div></section>
-
-<section class="pricing" id="pricing"><div class="section-label">07 — PRICING</div><div class="split"><h2>Start free.<br>Scale when needed.</h2><p>Everything you need to try the workflow. Upgrade only when your projects need more room.</p></div><div class="price-grid"><article><span>FREE</span><h3>$0</h3><p>For trying ideas and building small projects.</p><ul><li>400 credits / month</li><li>Free project URL</li><li>50MB uploads</li><li>Core templates</li></ul><button class="outline-btn full" data-action="start">Start free</button></article><article class="featured"><span>PRO</span><h3>$20 <small>/ month</small></h3><p>For people who build and publish regularly.</p><ul><li>2,000 credits / month</li><li>Multiple environments</li><li>Source code access</li><li>Custom domains</li></ul><button class="dark-btn full" data-action="upgrade">Choose Pro</button></article></div></section>
-
-<section class="cta"><p>READY WHEN YOU ARE</p><h2>Make the next thing.</h2><button class="dark-btn large" data-action="start">Start building free →</button></section>
-</main>
-
-<footer><div class="brand"><span class="brand-mark">W</span><span>WorkDo</span></div><div>© 2026 WorkDo</div><div><a href="#product">Product</a><a href="#templates">Templates</a><a href="#pricing">Pricing</a></div></footer>
-<div class="toast" id="toast"></div>
+</div>
+<div id="modalRoot"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="core.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

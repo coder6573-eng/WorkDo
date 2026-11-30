@@ -61,3 +61,13 @@ test('exports project files as a valid ZIP archive', async () => {
   assert.ok(bytes.length > 100);
   assert.deepEqual([...bytes.slice(-22, -18)], [0x50, 0x4b, 0x05, 0x06]);
 });
+
+test('runs a static quality audit and flags missing mobile and SEO metadata', () => {
+  const project = Core.createProject({ name: 'Quality demo', prompt: 'Build a quality demo' });
+  const good = Core.analyzeProject(project);
+  assert.ok(good.score >= 80);
+  const poor = { ...project, files: { ...project.files, 'index.html': '<html><body><h1>Demo</h1></body></html>', 'styles.css': 'body{}' } };
+  const report = Core.analyzeProject(poor);
+  assert.ok(report.score < good.score);
+  assert.ok(report.checks.some(c => c.id === 'viewport' && !c.passed));
+});

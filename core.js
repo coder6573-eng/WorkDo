@@ -1,0 +1,101 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.WorkDoCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const now = () => new Date().toISOString();
+  const uid = (prefix = 'wd') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  function titleFromPrompt(prompt, fallback = 'My new project') {
+    const cleaned = String(prompt || '').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return fallback;
+    let name = cleaned.replace(/^(please\s+)?(build|create|make|design|develop|generate)\s+(me\s+)?(a|an|the)?\s*/i, '');
+    name = name.split(/[.!?\n]/)[0].trim();
+    if (name.length > 42) name = name.slice(0, 39).trim() + '…';
+    return name ? name.charAt(0).toUpperCase() + name.slice(1) : fallback;
+  }
+  function starterFiles(name, prompt, type) {
+    const safeName = escapeHtml(name);
+    const safePrompt = escapeHtml(prompt);
+    const mobile = type === 'mobile';
+    const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${safePrompt}"><title>${safeName}</title><link rel="stylesheet" href="styles.css"></head>
+<body><div class="app-shell"><header class="topbar"><a class="brand" href="#home"><span class="brand-mark">W</span>${safeName}</a><nav><a href="#home">Home</a><a href="#features">Features</a><a href="#about">About</a></nav><button class="primary" id="startBtn">Get started</button></header><main id="home"><section class="hero"><span class="eyebrow">A new project, made with WorkDo</span><h1>${safeName}</h1><p>${safePrompt}</p><button class="primary" id="exploreBtn">Explore the project <span>→</span></button></section><section class="feature-grid" id="features"><article><span>01</span><h2>Make it yours</h2><p>Start with a clear foundation and shape every detail around your idea.</p></article><article><span>02</span><h2>Keep moving</h2><p>Make changes, try new directions, and keep your work in one place.</p></article><article><span>03</span><h2>Share the result</h2><p>Preview your project and export it when it is ready to go.</p></article></section><section class="about" id="about"><div><span class="eyebrow">Your idea</span><h2>Built around what matters.</h2></div><p>This is your editable starting point. Use the WorkDo editor to change the text, layout, and behavior.</p></section></main><footer>Made with WorkDo · ${new Date().getFullYear()}</footer></div><script src="app.js"></script></body></html>`;
+    const css = `:root{font-family:Inter,system-ui,sans-serif;color:#1b1c20;background:#f6f7fb;font-synthesis:none}*{box-sizing:border-box}body{margin:0}.app-shell{max-width:1180px;margin:auto;padding:0 28px}.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e4e6ed}.brand{font-weight:800;text-decoration:none;color:inherit;display:flex;gap:10px;align-items:center}.brand-mark{display:grid;place-items:center;background:#282b40;color:white;border-radius:9px;width:30px;height:30px}.topbar nav{display:flex;gap:24px}.topbar nav a{color:#737789;text-decoration:none;font-size:14px}.primary{border:0;border-radius:9px;padding:12px 18px;background:#6558e8;color:white;font-weight:700;cursor:pointer}.hero{padding:${mobile ? '68px 0 58px' : '112px 0 92px'};max-width:780px}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8277e9;font-weight:800}.hero h1{font-size:clamp(42px,7vw,82px);letter-spacing:-.07em;line-height:.98;margin:20px 0}.hero p{font-size:18px;line-height:1.7;color:#6f7383;max-width:650px;margin:0 0 28px}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.feature-grid article{padding:26px;background:white;border:1px solid #e6e7ee;border-radius:14px;min-height:190px}.feature-grid article span{font-size:11px;color:#8c84dc}.feature-grid h2{font-size:19px;margin:22px 0 8px}.feature-grid p,.about p{color:#74798a;line-height:1.65;font-size:14px}.about{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;padding:86px 0}.about h2{font-size:38px;letter-spacing:-.05em;margin:12px 0}.about p{font-size:16px}footer{padding:26px 0;border-top:1px solid #e4e6ed;color:#9699a6;font-size:12px}@media(max-width:700px){.app-shell{padding:0 17px}.topbar{height:64px}.topbar nav{display:none}.hero{padding:64px 0 50px}.hero p{font-size:16px}.feature-grid,.about{grid-template-columns:1fr}.feature-grid article{min-height:0}.about{padding:56px 0;gap:10px}}`;
+    const js = `document.getElementById('startBtn')?.addEventListener('click',()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}));document.getElementById('exploreBtn')?.addEventListener('click',()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}));`;
+    return { 'index.html': html, 'styles.css': css, 'app.js': js };
+  }
+  function createProject({ name, prompt, type = 'web', mode = 'deep', templateId = null } = {}) {
+    const originalPrompt = String(prompt || '').trim();
+    const projectName = String(name || titleFromPrompt(originalPrompt)).trim() || 'Untitled project';
+    const projectType = type === 'mobile' ? 'mobile' : 'web';
+    const createdAt = now();
+    const files = starterFiles(projectName, originalPrompt, projectType);
+    const initial = { id: uid('ver'), name: 'v1 · Initial build', createdAt, files: { ...files }, message: 'Initial project generated' };
+    return {
+      id: uid('project'), name: projectName, prompt: originalPrompt, type: projectType, mode,
+      status: 'draft', favorite: false, trashedAt: null, createdAt, updatedAt: createdAt,
+      requirements: `# ${projectName}\n\n## Goal\n${originalPrompt}\n\n## Output\n${projectType === 'mobile' ? 'Mobile-first app' : 'Responsive web app'}\n\n## Initial scope\n- Clear landing screen and navigation\n- Responsive layout\n- Interactive starter actions\n- Editable source files\n\n## Backend\nLocal browser storage until a hosted backend is connected.`,
+      files, versions: [initial], messages: [{ id: uid('msg'), role: 'assistant', text: `Your ${projectType === 'mobile' ? 'mobile' : 'web'} project is ready as an editable starter. You can preview it, edit its files, or describe the next change.`, createdAt }],
+      analytics: { views: 0, events: [], published: false }, seo: { title: projectName, description: originalPrompt.slice(0, 160), keywords: [] },
+      tables: [], skills: [], assets: []
+    };
+  }
+  function applyOfflineEdit(project, prompt) {
+    const copy = structuredClone(project);
+    const message = String(prompt || '').trim();
+    const match = message.match(/(?:change|set|make|rename)\s+(?:the\s+)?(?:main\s+)?heading\s+(?:to|as)\s+["“']?(.+?)["”']?$/i) || message.match(/heading\s+to\s+["“']?(.+?)["”']?$/i);
+    if (match && copy.files['index.html']) {
+      const heading = match[1].replace(/["”']+$/g, '').trim();
+      const safe = escapeHtml(heading);
+      copy.files['index.html'] = copy.files['index.html'].replace(/<h1>[\s\S]*?<\/h1>/i, `<h1>${safe}</h1>`).replace(/<title>[\s\S]*?<\/title>/i, `<title>${safe}</title>`);
+      copy.name = heading;
+      copy.seo.title = heading;
+    } else if (/dark|night/i.test(message)) {
+      copy.files['styles.css'] = copy.files['styles.css'].replace(':root{', ':root{color-scheme:dark;').replace('background:#f6f7fb', 'background:#171923').replace('color:#1b1c20', 'color:#f4f5fa').replace('background:white', 'background:#242737');
+    } else if (/button/i.test(message) && /purple|violet/i.test(message)) {
+      copy.files['styles.css'] = copy.files['styles.css'].replace('#6558e8', '#7c3aed');
+    } else {
+      const safe = escapeHtml(message);
+      copy.files['index.html'] = copy.files['index.html'].replace('</main>', `<section class="about"><div><span class="eyebrow">Next iteration</span><h2>Update added</h2></div><p>${safe}</p></section></main>`);
+    }
+    copy.updatedAt = now();
+    copy.messages = [...(copy.messages || []), { id: uid('msg'), role: 'user', text: message, createdAt: now() }, { id: uid('msg'), role: 'assistant', text: 'I applied this change in offline mode. For open-ended code generation, connect a model in Settings.', createdAt: now() }];
+    return copy;
+  }
+  function createVersion(project, label = '') {
+    const copy = structuredClone(project);
+    const number = copy.versions.length + 1;
+    copy.versions.push({ id: uid('ver'), name: label.trim() || `v${number} · Snapshot`, createdAt: now(), files: { ...copy.files }, message: 'Manual snapshot' });
+    copy.updatedAt = now();
+    return copy;
+  }
+  function restoreVersion(project, versionId) {
+    const version = (project.versions || []).find(v => v.id === versionId);
+    if (!version) throw new Error('Version not found');
+    const copy = structuredClone(project);
+    copy.files = { ...version.files };
+    copy.updatedAt = now();
+    copy.messages = [...(copy.messages || []), { id: uid('msg'), role: 'assistant', text: `Restored ${version.name}.`, createdAt: now() }];
+    return copy;
+  }
+
+  function crc32(bytes) { let c=~0; for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);} return (~c)>>>0; }
+  function zipFiles(files) {
+    const enc=new TextEncoder(), local=[], central=[]; let offset=0;
+    const now=new Date(), dosTime=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1), dosDate=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+    for(const [name,content] of Object.entries(files)) {
+      const n=enc.encode(name), data=typeof content==='string'?enc.encode(content):new Uint8Array(content), crc=crc32(data);
+      const lh=new Uint8Array(30+n.length), lv=new DataView(lh.buffer);
+      lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0,true); lv.setUint16(8,0,true); lv.setUint16(10,dosTime,true); lv.setUint16(12,dosDate,true); lv.setUint32(14,crc,true); lv.setUint32(18,data.length,true); lv.setUint32(22,data.length,true); lv.setUint16(26,n.length,true); lh.set(n,30); local.push(lh,data);
+      const ch=new Uint8Array(46+n.length), cv=new DataView(ch.buffer);
+      cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint16(8,0,true); cv.setUint16(10,0,true); cv.setUint16(12,dosTime,true); cv.setUint16(14,dosDate,true); cv.setUint32(16,crc,true); cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true); cv.setUint16(28,n.length,true); cv.setUint16(30,0,true); cv.setUint16(32,0,true); cv.setUint32(34,0,true); cv.setUint32(38,0,true); cv.setUint32(42,offset,true); ch.set(n,46); central.push(ch); offset+=lh.length+data.length;
+    }
+    const centralSize=central.reduce((n,b)=>n+b.length,0), end=new Uint8Array(22), ev=new DataView(end.buffer);
+    ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true); ev.setUint16(8,central.length,true); ev.setUint16(10,central.length,true); ev.setUint32(12,centralSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
+    return new Blob([...local,...central,end],{type:'application/zip'});
+  }
+  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, applyOfflineEdit, createVersion, restoreVersion, zipFiles };
+});

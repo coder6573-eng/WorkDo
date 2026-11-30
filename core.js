@@ -82,6 +82,22 @@
     return copy;
   }
 
+
+  function analyzeProject(project) {
+    const html=String(project?.files?.['index.html']||''), css=String(project?.files?.['styles.css']||''), js=String(project?.files?.['app.js']||'');
+    const checks=[
+      {id:'html',label:'HTML entry point',passed:/<!doctype html/i.test(html)&&/<html[\s>]/i.test(html),detail:'A valid HTML document should be the project entry point.'},
+      {id:'viewport',label:'Mobile viewport',passed:/name=["']viewport["']/i.test(html),detail:'Add a viewport meta tag so the layout scales correctly on phones.'},
+      {id:'description',label:'SEO description',passed:/name=["']description["']/i.test(html),detail:'Add a useful meta description for search previews.'},
+      {id:'heading',label:'Main page heading',passed:(html.match(/<h1\b/gi)||[]).length===1,detail:'Use one clear primary heading to describe the page.'},
+      {id:'responsive',label:'Responsive styles',passed:/@media\s*\(/i.test(css),detail:'Add at least one responsive breakpoint for narrow screens.'},
+      {id:'script',label:'Application JavaScript',passed:js.trim().length>20,detail:'Add the application behavior in app.js.'},
+      {id:'images',label:'Accessible image text',passed:!/<img\b(?![^>]*\balt=)[^>]*>/i.test(html),detail:'Add descriptive alt text to images, or use empty alt for decorative images.'},
+      {id:'buttons',label:'Named controls',passed:!/<button\b(?![^>]*(?:aria-label|>\s*[^<\s]))[^>]*>\s*<\/button>/i.test(html),detail:'Give icon-only buttons an accessible name.'}
+    ];
+    const passed=checks.filter(c=>c.passed).length;
+    return {score:Math.round(passed/checks.length*100),passed,total:checks.length,checks,createdAt:now()};
+  }
   function crc32(bytes) { let c=~0; for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);} return (~c)>>>0; }
   function zipFiles(files) {
     const enc=new TextEncoder(), local=[], central=[]; let offset=0;
@@ -97,5 +113,5 @@
     ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true); ev.setUint16(8,central.length,true); ev.setUint16(10,central.length,true); ev.setUint32(12,centralSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
     return new Blob([...local,...central,end],{type:'application/zip'});
   }
-  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, applyOfflineEdit, createVersion, restoreVersion, zipFiles };
+  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject };
 });

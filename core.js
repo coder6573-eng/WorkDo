@@ -137,7 +137,17 @@
     return {ok:true,name:rawName,columns:rawFields};
   }
   function isValidWorkspaceBackup(data) {
-    return Boolean(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.projects)&&Array.isArray(data.drafts||[])&&Array.isArray(data.tasks||[])&&Array.isArray(data.assets||[])&&data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings));
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    const collections = ['projects', 'drafts', 'tasks', 'assets', 'sharedBackends', 'activity', 'trash', 'components'];
+    if (!Array.isArray(data.projects) || !data.settings || typeof data.settings !== 'object' || Array.isArray(data.settings)) return false;
+    const limits = { projects: 500, drafts: 500, tasks: 2000, assets: 1000, sharedBackends: 250, activity: 5000, trash: 500, components: 1000 };
+    for (const key of collections) {
+      if (data[key] !== undefined && !Array.isArray(data[key])) return false;
+      if ((data[key] || []).length > limits[key]) return false;
+      if ((data[key] || []).some(item => !item || typeof item !== 'object' || Array.isArray(item))) return false;
+    }
+    if (Object.keys(data.settings).length > 100) return false;
+    return true;
   }
   function previewSourceForFiles(files) {
     let html=String(files?.['index.html']||'<h1>Empty project</h1>');
@@ -175,8 +185,16 @@
   function zipFiles(files) {
     const enc=new TextEncoder(), local=[], central=[]; let offset=0;
     const now=new Date(), dosTime=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1), dosDate=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
-    for(const [name,content] of Object.entries(files)) {
-      const n=enc.encode(name), data=typeof content==='string'?enc.encode(content):new Uint8Array(content), crc=crc32(data);
+    const entries=Object.entries(files);
+    if(entries.length>65535) throw new Error('ZIP export supports at most 65,535 files.');
+    const names=new Set();
+    for(const [name,content] of entries) {
+      if(typeof name!=='string'||!name.trim()||name.startsWith('/')||name.includes('\\\\')||name.split('/').some(part=>part==='..'||part==='.'||!part)) throw new Error('ZIP export contains an unsafe file path.');
+      if(names.has(name)) throw new Error('ZIP export contains duplicate file paths.');
+      names.add(name);
+      const n=enc.encode(name), data=typeof content==='string'?enc.encode(content):new Uint8Array(content);
+      if(n.length>65535||data.length>0xffffffff||offset+data.length>0xffffffff) throw new Error('ZIP export exceeds the supported ZIP32 size limit.');
+      const crc=crc32(data);
       const lh=new Uint8Array(30+n.length), lv=new DataView(lh.buffer);
       lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0,true); lv.setUint16(8,0,true); lv.setUint16(10,dosTime,true); lv.setUint16(12,dosDate,true); lv.setUint32(14,crc,true); lv.setUint32(18,data.length,true); lv.setUint32(22,data.length,true); lv.setUint16(26,n.length,true); lh.set(n,30); local.push(lh,data);
       const ch=new Uint8Array(46+n.length), cv=new DataView(ch.buffer);

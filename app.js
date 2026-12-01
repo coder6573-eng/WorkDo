@@ -316,7 +316,7 @@ Implement the change as a complete, verified vertical slice.`}]);
       try{new Function(parsed['app.js']);}catch(err){throw new Error(`The agent generated invalid JavaScript: ${err.message}. Existing files were kept.`);}
       const audit=Core.analyzeProject({files:parsed});
       if(audit.score<50) throw new Error(`Agent self-check rejected the result (${audit.score}/100). Existing files were kept.`);
-      updateProject(id,x=>({...x,files:{...x.files,...parsed},updatedAt:new Date().toISOString(),agentRun:{status:'verified',startedAt,completedAt:new Date().toISOString(),request:message,quality:audit.score},messages:[...x.messages,{id:uid('msg'),role:'user',text:message,createdAt:startedAt},{id:uid('msg'),role:'assistant',text:`Implemented and self-checked the requested change (${audit.score}/100 quality audit). Review the preview before exporting.`,createdAt:new Date().toISOString()}]}));
+      updateProject(id,x=>{const checkpoint=Core.createVersion(x,`Before agent: ${message.slice(0,48)}`);return {...checkpoint,files:{...checkpoint.files,...parsed},updatedAt:new Date().toISOString(),agentRun:{status:'verified',startedAt,completedAt:new Date().toISOString(),request:message,quality:audit.score},messages:[...x.messages,{id:uid('msg'),role:'user',text:message,createdAt:startedAt},{id:uid('msg'),role:'assistant',text:`Implemented and self-checked the requested change (${audit.score}/100 quality audit). A restore point was saved before applying it. Review the preview before exporting.`,createdAt:new Date().toISOString()}]};});
     }else{
       updateProject(id,x=>({...Core.applyOfflineEdit(x,message),agentRun:{status:'offline',startedAt,completedAt:new Date().toISOString(),request:message,quality:null}}));
     }

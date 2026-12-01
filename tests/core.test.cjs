@@ -79,3 +79,17 @@ test('quality audit detects accessible image and control regressions', () => {
   assert.ok(report.checks.some(c => c.id === 'images' && !c.passed));
   assert.ok(report.checks.some(c => c.id === 'buttons' && !c.passed));
 });
+
+test('plans multiple offline agent intents instead of treating every request as generic text', () => {
+  const plan = Core.planEdit('Make the site dark and change the button color to violet');
+  assert.deepEqual(plan.intents, ['dark-theme', 'button-color']);
+  assert.ok(plan.confidence > 0.7);
+});
+
+test('offline agent applies multiple safe edits and records its plan', () => {
+  const project = Core.createProject({ name: 'Agent demo', prompt: 'Build an agent demo' });
+  const updated = Core.applyOfflineEdit(project, 'Make the site dark and change the button color to violet');
+  assert.equal(updated.agentPlan.intents.length, 2);
+  assert.match(updated.files['styles.css'], /color-scheme:dark/);
+  assert.match(updated.files['styles.css'], /#7c3aed/);
+});

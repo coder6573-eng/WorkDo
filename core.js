@@ -138,8 +138,8 @@
   function previewSourceForFiles(files) {
     let html=String(files?.['index.html']||'<h1>Empty project</h1>');
     const css=String(files?.['styles.css']||''),js=String(files?.['app.js']||'');
-    html=html.replace(/<link[^>]+href=["']styles\\.css["'][^>]*>/i,`<style>${css.replace(/<\\/style/gi,'<\\\\/style')}</style>`);
-    html=html.replace(/<script[^>]+src=["']app\\.js["'][^>]*><\\/script>/i,`<script>${js.replace(/<\\/script/gi,'<\\\\/script')}</script>`);
+    html=html.replace(/<link[^>]+href=["']styles\.css["'][^>]*>/i,`<style>${css.replace(/<\/style/gi,'<\\/style')}</style>`);
+    html=html.replace(/<script[^>]+src=["']app\.js["'][^>]*><\/script>/i,`<script>${js.replace(/<\/script/gi,'<\\/script')}</script>`);
     const csp=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline' https:; script-src 'unsafe-inline'; font-src data: https:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none';">`;
     return html.replace('<head>','<head>'+csp);
   }

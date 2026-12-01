@@ -276,7 +276,27 @@ Act as a product engineer, not a one-shot code generator. Turn the user's reques
 When using a connected model, return JSON with exactly these string fields: index.html, styles.css, app.js.
 Return complete file contents, no markdown fences.
 `; }
-  async function callModel(messages) { const key=sessionStorage.getItem('workdo-api-key');if(!key)throw new Error('No model API key is set. Configure one in Settings → AI provider.');const endpoint=state.settings.endpoint||'https://api.openai.com/v1/chat/completions';const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`},body:JSON.stringify({model:state.settings.model||'gpt-4o-mini',messages,temperature:.3})});if(!response.ok)throw new Error(`Provider returned ${response.status}: ${(await response.text()).slice(0,180)}`);const data=await response.json();return data.choices?.[0]?.message?.content||''; }
+  async function callModel(messages) {
+    const key=sessionStorage.getItem('workdo-api-key');
+    if(!key) throw new Error('No model API key is set. Configure one in Settings → AI provider.');
+    const endpoint=state.settings.endpoint||'https://api.openai.com/v1/chat/completions';
+    const controller=typeof AbortController!=='undefined'?new AbortController():null;
+    const timeout=controller?setTimeout(()=>controller.abort(),90000):null;
+    try {
+      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`},body:JSON.stringify({model:state.settings.model||'gpt-4o-mini',messages,temperature:.3}),...(controller?{signal:controller.signal}:{})});
+      if(!response.ok) {
+        const detail=(await response.text()).slice(0,180);
+        throw new Error(`Provider returned ${response.status}${detail?`: ${detail}`:''}`);
+      }
+      const data=await response.json();
+      const content=data?.choices?.[0]?.message?.content;
+      if(typeof content!=='string'||!content.trim()) throw new Error('The model provider returned an empty or unsupported response.');
+      return content;
+    } catch(error) {
+      if(error?.name==='AbortError') throw new Error('The model request timed out after 90 seconds. Existing project files were kept.');
+      throw error;
+    } finally { if(timeout) clearTimeout(timeout); }
+  }
   async function runChat(id,message) {
     const p=getProject(id);
     if(!p) return;
@@ -309,7 +329,9 @@ Implement the change as a complete, verified vertical slice.`}]);
       try{
         parsed=JSON.parse(content.replace(/^\s*```(?:json)?\s*/,'').replace(/\s*```\s*$/,''));
       }catch(_){throw new Error('The model response was not valid JSON. Existing files were kept.');}
-      if(!parsed['index.html']||!parsed['styles.css']||!parsed['app.js']) throw new Error('The model did not return all three project files. Existing files were kept.');
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)) throw new Error('The model response must be a JSON object. Existing files were kept.');
+      const requiredFiles=['index.html','styles.css','app.js'];
+      if(requiredFiles.some(name=>typeof parsed[name]!=='string')||Object.keys(parsed).some(name=>!requiredFiles.includes(name))||Object.keys(parsed).length!==requiredFiles.length) throw new Error('The model must return exactly the three required project files as text. Existing files were kept.');
       const validation=Core.validateAgentFiles(parsed);
       if(!validation.ok) throw new Error(`${validation.error} Existing files were kept.`);
       for(const [name,code] of Object.entries(parsed)){if(typeof code!=='string')throw new Error(`The agent returned a non-text file for ${name}. Existing files were kept.`);}

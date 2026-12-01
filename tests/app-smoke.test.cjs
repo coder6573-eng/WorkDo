@@ -52,7 +52,7 @@ test('destructive workspace reset requires confirmation and backup restore valid
 
 
 test('application shell includes installable PWA metadata and safe service-worker registration', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = read('index.html');
   assert.match(html, /rel="manifest"/);
   assert.match(html, /serviceWorker\.register\("\.\/sw\.js"\)/);
   assert.match(html, /location\.protocol/);

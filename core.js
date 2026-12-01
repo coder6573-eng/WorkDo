@@ -122,6 +122,18 @@
 
 
 
+  function validateModelEndpoint(value) {
+    let url;
+    try { url = new URL(String(value || '').trim()); }
+    catch (_) { return { ok: false, error: 'Enter a valid model API endpoint URL.' }; }
+    const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && localHosts.has(url.hostname))) {
+      return { ok: false, error: 'Model API endpoints must use HTTPS. HTTP is allowed only for localhost.' };
+    }
+    if (url.username || url.password) return { ok: false, error: 'Do not embed credentials in the model endpoint URL.' };
+    return { ok: true, url: url.toString() };
+  }
+
   function validateProjectPrompt(prompt) {
     const value=String(prompt??'').trim();
     return value?{ok:true,prompt:value}:{ok:false,error:'Describe what you want to build first.'};
@@ -206,5 +218,5 @@
     ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true); ev.setUint16(8,central.length,true); ev.setUint16(10,central.length,true); ev.setUint32(12,centralSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
     return new Blob([...local,...central,end],{type:'application/zip'});
   }
-  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject, validateTableDefinition, isValidWorkspaceBackup, validateAgentFiles, previewSourceForFiles, validateProjectPrompt };
+  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject, validateTableDefinition, isValidWorkspaceBackup, validateAgentFiles, previewSourceForFiles, validateModelEndpoint, validateProjectPrompt };
 });

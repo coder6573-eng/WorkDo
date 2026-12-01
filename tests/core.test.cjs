@@ -129,10 +129,9 @@ test('rejects generated code agent responses that drop required core files', () 
 
 test('preview source keeps scripts sandboxed and blocks external side effects', () => {
   const source = Core.previewSourceForFiles({
-      'index.html': '<!doctype html><html><head></head><body><h1>Preview</h1><script src="app.js"></script></body></html>',
-      'styles.css': 'body{}',
-      'app.js': 'console.log("preview")'
-    }
+    'index.html': '<!doctype html><html><head></head><body><h1>Preview</h1><script src="app.js"></script></body></html>',
+    'styles.css': 'body{}',
+    'app.js': 'console.log("preview")'
   });
   assert.match(source, /object-src 'none'/);
   assert.match(source, /base-uri 'none'/);

@@ -311,6 +311,8 @@ Implement the change as a complete, verified vertical slice.`}]);
         parsed=JSON.parse(content.replace(/^\\`\\`\\`(?:json)?\\s*/,'').replace(/\\s*\\`\\`\\`$/,''));
       }catch(_){throw new Error('The model response was not valid JSON. Existing files were kept.');}
       if(!parsed['index.html']||!parsed['styles.css']||!parsed['app.js']) throw new Error('The model did not return all three project files. Existing files were kept.');
+      const validation=Core.validateAgentFiles(parsed);
+      if(!validation.ok) throw new Error(`${validation.error} Existing files were kept.`);
       const audit=Core.analyzeProject({files:parsed});
       if(audit.score<50) throw new Error(`Agent self-check rejected the result (${audit.score}/100). Existing files were kept.`);
       updateProject(id,x=>({...x,files:{...x.files,...parsed},updatedAt:new Date().toISOString(),agentRun:{status:'verified',startedAt,completedAt:new Date().toISOString(),request:message,quality:audit.score},messages:[...x.messages,{id:uid('msg'),role:'user',text:message,createdAt:startedAt},{id:uid('msg'),role:'assistant',text:`Implemented and self-checked the requested change (${audit.score}/100 quality audit). Review the preview before exporting.`,createdAt:new Date().toISOString()}]}));

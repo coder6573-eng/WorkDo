@@ -240,9 +240,87 @@
     }
     return files;
   }
-  function agentGuide() { return `---\nname: workdo-agent\ndescription: Build and maintain projects in a local-first WorkDo workspace\n---\n\n# WorkDo Agent Guide\n\nWorkDo is a browser-local app builder. The user owns the repository and local project data.\n\n## Current capabilities\n- Create project starters from a natural-language prompt.\n- Edit index.html, styles.css, and app.js in the WorkDo project editor.\n- Preview generated files in a sandboxed iframe.\n- Manage local project versions, assets, and data tables.\n- Export a project ZIP for deployment by the user.\n\n## Constraints\n- There is no hosted WorkDo remote API in this build. Do not claim remote create/edit/publish operations.\n- Local browser storage is not a production backend.\n- Never commit API keys or credentials.\n- Ask before deploying, publishing, deleting, or changing production services.\n\n## Workflow\n1. Ask the user for the app outcome and intended users.\n2. Inspect the existing project before changes.\n3. Implement a complete vertical slice and verify it.\n4. Preserve existing files and user work.\n5. Export or commit only when authorized.\n`; }
+  function agentGuide() { return `---
+name: workdo-agent
+description: Plan, implement, verify, and iterate on projects in a local-first WorkDo workspace
+---
+
+# WorkDo Agent Guide
+
+## Mission
+Act as a product engineer, not a one-shot code generator. Turn the user's requested outcome into a verified working change.
+
+## Agent loop
+1. Inspect the current project files and requirements.
+2. State a short implementation plan internally before editing.
+3. Make the smallest complete set of changes needed.
+4. Preserve existing behavior unless the request intentionally changes it.
+5. Run a self-review against the request: functionality, responsive UI, accessibility, security, and data persistence.
+6. Re-check the generated files for missing references, malformed HTML/CSS/JS, and accidental destructive changes.
+7. Only report success after verification. If verification is impossible, say exactly what remains unverified.
+
+## Capabilities
+- Create project starters from natural-language prompts.
+- Edit index.html, styles.css, and app.js.
+- Preview generated files in a sandboxed iframe.
+- Manage local project versions, assets, data tables, and exports.
+- Generate reusable component and skill artifacts.
+
+## Constraints
+- WorkDo has no hosted remote agent API in this build.
+- Local browser storage is not a production backend.
+- Never expose or commit API keys.
+- Never claim a deployment, integration, or external action was completed unless it actually was.
+- Preserve user files and create recoverable versions before risky edits.
+
+## Response contract
+When using a connected model, return JSON with exactly these string fields: index.html, styles.css, app.js.
+Return complete file contents, no markdown fences.
+`; }
   async function callModel(messages) { const key=sessionStorage.getItem('workdo-api-key');if(!key)throw new Error('No model API key is set. Configure one in Settings → AI provider.');const endpoint=state.settings.endpoint||'https://api.openai.com/v1/chat/completions';const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`},body:JSON.stringify({model:state.settings.model||'gpt-4o-mini',messages,temperature:.3})});if(!response.ok)throw new Error(`Provider returned ${response.status}: ${(await response.text()).slice(0,180)}`);const data=await response.json();return data.choices?.[0]?.message?.content||''; }
-  async function runChat(id,message) { const p=getProject(id);if(!p)return;const key=sessionStorage.getItem('workdo-api-key');if(key){const content=await callModel([{role:'system',content:'You are editing a small web app. Return ONLY JSON with string fields index.html, styles.css, app.js. Preserve existing functionality and provide complete file contents. No markdown fences.'},{role:'user',content:`Project: ${p.name}\nChange request: ${message}\nCurrent files:\nindex.html:\n${p.files['index.html']}\nstyles.css:\n${p.files['styles.css']}\napp.js:\n${p.files['app.js']}`}]);let parsed;try{parsed=JSON.parse(content.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));}catch(_){throw new Error('The model response was not valid JSON. Ask it again with a simpler change.');}if(!parsed['index.html']||!parsed['styles.css']||!parsed['app.js'])throw new Error('The model did not return all three project files. Existing files were kept.');updateProject(id,x=>({...x,files:{...x.files,...parsed},updatedAt:new Date().toISOString(),messages:[...x.messages,{id:uid('msg'),role:'user',text:message,createdAt:new Date().toISOString()},{id:uid('msg'),role:'assistant',text:'Updated the project files using your connected model. Review the preview before exporting.',createdAt:new Date().toISOString()}]}));}else{updateProject(id,x=>Core.applyOfflineEdit(x,message));}addActivity('Project updated',p.name);saveState();render(); }
+  async function runChat(id,message) {
+    const p=getProject(id);
+    if(!p) return;
+    const key=sessionStorage.getItem('workdo-api-key');
+    const startedAt=new Date().toISOString();
+    if(key){
+      const system=`You are WorkDo's senior coding agent. Work in an iterative, safety-first loop.
+You must inspect the existing files and implement the user's request without throwing away unrelated functionality.
+Before producing the final files, mentally verify: requested behavior, HTML validity, CSS responsiveness, JS syntax, accessibility basics, XSS-safe user content, and preservation of existing routes/features.
+If the request is ambiguous, choose the safest reasonable implementation instead of inventing unrelated features.
+Return ONLY valid JSON with exactly three string fields: index.html, styles.css, app.js. Each field must contain the COMPLETE resulting file. No markdown fences, no commentary.`;
+      const content=await callModel([{role:'system',content:system},{role:'user',content:`Project: ${p.name}
+Mode: ${p.mode||'deep'}
+Change request: ${message}
+
+Current requirements:
+${p.requirements||'None'}
+
+Current index.html:
+${p.files['index.html']}
+
+Current styles.css:
+${p.files['styles.css']}
+
+Current app.js:
+${p.files['app.js']}
+
+Implement the change as a complete, verified vertical slice.`}]);
+      let parsed;
+      try{
+        parsed=JSON.parse(content.replace(/^\\`\\`\\`(?:json)?\\s*/,'').replace(/\\s*\\`\\`\\`$/,''));
+      }catch(_){throw new Error('The model response was not valid JSON. Existing files were kept.');}
+      if(!parsed['index.html']||!parsed['styles.css']||!parsed['app.js']) throw new Error('The model did not return all three project files. Existing files were kept.');
+      const audit=Core.analyzeProject({files:parsed});
+      if(audit.score<50) throw new Error(`Agent self-check rejected the result (${audit.score}/100). Existing files were kept.`);
+      updateProject(id,x=>({...x,files:{...x.files,...parsed},updatedAt:new Date().toISOString(),agentRun:{status:'verified',startedAt,completedAt:new Date().toISOString(),request:message,quality:audit.score},messages:[...x.messages,{id:uid('msg'),role:'user',text:message,createdAt:startedAt},{id:uid('msg'),role:'assistant',text:`Implemented and self-checked the requested change (${audit.score}/100 quality audit). Review the preview before exporting.`,createdAt:new Date().toISOString()}]}));
+    }else{
+      updateProject(id,x=>({...Core.applyOfflineEdit(x,message),agentRun:{status:'offline',startedAt,completedAt:new Date().toISOString(),request:message,quality:null}}));
+    }
+    addActivity('Agent completed project update',p.name);
+    await saveState();
+    render();
+  }
 
   document.addEventListener('click', async (e) => {
     const action=e.target.closest('[data-action]');

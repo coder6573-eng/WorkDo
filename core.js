@@ -135,6 +135,14 @@
   function isValidWorkspaceBackup(data) {
     return Boolean(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.projects)&&Array.isArray(data.drafts||[])&&Array.isArray(data.tasks||[])&&Array.isArray(data.assets||[])&&data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings));
   }
+  function previewSourceForFiles(files) {
+    let html=String(files?.['index.html']||'<h1>Empty project</h1>');
+    const css=String(files?.['styles.css']||''),js=String(files?.['app.js']||'');
+    html=html.replace(/<link[^>]+href=["']styles\\.css["'][^>]*>/i,`<style>${css.replace(/<\\/style/gi,'<\\\\/style')}</style>`);
+    html=html.replace(/<script[^>]+src=["']app\\.js["'][^>]*><\\/script>/i,`<script>${js.replace(/<\\/script/gi,'<\\\\/script')}</script>`);
+    const csp=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline' https:; script-src 'unsafe-inline'; font-src data: https:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none';">`;
+    return html.replace('<head>','<head>'+csp);
+  }
   function validateAgentFiles(files) {
     if(!files||typeof files!=='object'||Array.isArray(files)) return {ok:false,error:'The agent response must be an object containing project files.'};
     for(const key of ['index.html','styles.css','app.js']) if(typeof files[key]!=='string'||!files[key].trim()) return {ok:false,error:`The agent must return a complete ${key} file.`};
@@ -174,5 +182,5 @@
     ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true); ev.setUint16(8,central.length,true); ev.setUint16(10,central.length,true); ev.setUint32(12,centralSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
     return new Blob([...local,...central,end],{type:'application/zip'});
   }
-  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject, validateTableDefinition, isValidWorkspaceBackup, validateAgentFiles };
+  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject, validateTableDefinition, isValidWorkspaceBackup, validateAgentFiles, previewSourceForFiles };
 });

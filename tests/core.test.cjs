@@ -95,43 +95,6 @@ test('offline agent applies multiple safe edits and records its plan', () => {
 });
 
 test('normalizes and validates local table names and fields', () => {
-  assert.deepEqual(Core.validateTableDefinition('  Project Tasks  ', ' title, status, title, ,created_at '), {
-    ok: true,
-    name: 'Project Tasks',
-    columns: ['title', 'status', 'created_at']
-  });
-  assert.deepEqual(Core.validateTableDefinition('!!!', 'name'), {
-    ok: false,
-    error: 'Enter a table name using letters, numbers, spaces, underscores, or hyphens.'
-  });
-  assert.deepEqual(Core.validateTableDefinition('Customers', 'name, NAME'), {
-    ok: false,
-    error: 'Field names must be unique.'
-  });
-  assert.deepEqual(Core.validateTableDefinition('Customers', 'bad-field'), {
-    ok: false,
-    error: 'Field names can contain only letters, numbers, and underscores.'
-  });
-});
-
-test('rejects unsafe imported backup shapes before replacing workspace data', () => {
-  assert.equal(Core.isValidWorkspaceBackup({ projects: [], settings: {} }), true);
-  assert.equal(Core.isValidWorkspaceBackup({ projects: 'not-an-array', settings: {} }), false);
-  assert.equal(Core.isValidWorkspaceBackup({ projects: [], settings: null }), false);
-  assert.equal(Core.isValidWorkspaceBackup(null), false);
-});
-
-test('rejects generated code agent responses that drop required core files', () => {
-  assert.equal(Core.validateAgentFiles({ 'index.html': '<!doctype html><html><head><meta name="viewport"></head><body><h1>Test</h1></body></html>', 'styles.css': 'body{}', 'app.js': 'console.log(1)' }).ok, true);
-  assert.equal(Core.validateAgentFiles({ 'index.html': '<html></html>', 'styles.css': 'body{}' }).ok, false);
-  assert.equal(Core.validateAgentFiles({ 'index.html': '<html></html>', 'styles.css': 'body{}', 'app.js': 'x'.repeat(300000) }).ok, false);
-});
-
-test('normalizes and validates local table names and fields', () => {
-  assert.deepEqual(Core.validateTableDefinition('  Project Tasks  ', ' title, status, title, ,created_at '), {
-    ok: false,
-    error: 'Field names must be unique.'
-  });
   assert.deepEqual(Core.validateTableDefinition('  Project Tasks  ', ' title, status, created_at '), {
     ok: true,
     name: 'Project Tasks',

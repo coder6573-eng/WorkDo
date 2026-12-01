@@ -71,3 +71,11 @@ test('runs a static quality audit and flags missing mobile and SEO metadata', ()
   assert.ok(report.score < good.score);
   assert.ok(report.checks.some(c => c.id === 'viewport' && !c.passed));
 });
+
+test('quality audit detects accessible image and control regressions', () => {
+  const project = Core.createProject({ name: 'A11y demo', prompt: 'Build an accessibility demo' });
+  const poor = { ...project, files: { ...project.files, 'index.html': '<!doctype html><html><head><meta name="viewport" content="width=device-width"></head><body><h1>Demo</h1><img src="x"><button></button></body></html>' } };
+  const report = Core.analyzeProject(poor);
+  assert.ok(report.checks.some(c => c.id === 'images' && !c.passed));
+  assert.ok(report.checks.some(c => c.id === 'buttons' && !c.passed));
+});

@@ -166,8 +166,10 @@
     const css=String(files?.['styles.css']||''),js=String(files?.['app.js']||'');
     html=html.replace(/<link[^>]+href=["']styles\.css["'][^>]*>/i,`<style>${css.replace(/<\/style/gi,'<\\/style')}</style>`);
     html=html.replace(/<script[^>]+src=["']app\.js["'][^>]*><\/script>/i,`<script>${js.replace(/<\/script/gi,'<\\/script')}</script>`);
-    const csp=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline' https:; script-src 'unsafe-inline'; font-src data: https:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none';">`;
-    return html.replace('<head>','<head>'+csp);
+    const csp=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline' https:; script-src 'unsafe-inline'; font-src data: https:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none';">`;
+    if (/<head\\b[^>]*>/i.test(html)) return html.replace(/<head\\b[^>]*>/i, head => head + csp);
+    if (/<html\\b[^>]*>/i.test(html)) return html.replace(/<html\\b[^>]*>/i, root => root + '<head>' + csp + '</head>');
+    return '<!doctype html><html><head>' + csp + '</head><body>' + html + '</body></html>';
   }
   function validateAgentFiles(files) {
     if(!files||typeof files!=='object'||Array.isArray(files)) return {ok:false,error:'The agent response must be an object containing project files.'};

@@ -334,7 +334,7 @@ Implement the change as a complete, verified vertical slice.`}]);
     if(action){const a=action.dataset.action,id=action.dataset.id;
       try{
         if(a==='new-project')newProjectModal();
-        else if(a==='copy-agent-guide'){const guide=agentGuide();try{await navigator.clipboard.writeText(guide);toast('Agent guide copied.');}catch(_){downloadText('SKILL.md',guide,'text/markdown');toast('Clipboard unavailable. Downloaded SKILL.md instead.');}}
+        
         else if(a==='close-modal'){if(e.target===action||action.tagName==='BUTTON')closeModal();}
         else if(a==='prompt-suggestions'){const ideas=['Build a study planner with subjects, tasks, and weekly progress.','Create a portfolio for a student developer with projects and contact details.','Design a simple booking app for a small fitness studio.','Build a personal finance dashboard with categories and monthly summaries.'];const ta=$('#createForm textarea');if(ta)ta.value=ideas[Math.floor(Math.random()*ideas.length)];}
         else if(a==='open-project')go(`editor/${id}?tab=preview`);

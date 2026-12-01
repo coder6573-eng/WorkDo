@@ -49,3 +49,11 @@ test('destructive workspace reset requires confirmation and backup restore valid
   assert.ok(app.includes("if(confirm('Clear all WorkDo data from this browser?"));
   assert.ok(app.includes('Core.isValidWorkspaceBackup(data)'));
 });
+
+
+test('application shell includes installable PWA metadata and safe service-worker registration', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /rel="manifest"/);
+  assert.match(html, /serviceWorker\.register\("\.\/sw\.js"\)/);
+  assert.match(html, /location\.protocol/);
+});

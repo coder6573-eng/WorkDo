@@ -138,3 +138,10 @@ test('preview source keeps scripts sandboxed and blocks external side effects', 
   assert.match(source, /base-uri 'none'/);
   assert.match(source, /connect-src 'none'/);
 });
+
+test('create project form rejects a blank prompt and accepts a real description', () => {
+  const blank = Core.validateProjectPrompt('   ');
+  assert.deepEqual(blank, { ok: false, error: 'Describe what you want to build first.' });
+  const valid = Core.validateProjectPrompt('Build a task tracker for students');
+  assert.deepEqual(valid, { ok: true, prompt: 'Build a task tracker for students' });
+});

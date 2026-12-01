@@ -159,7 +159,9 @@
   }
   function validateAgentFiles(files) {
     if(!files||typeof files!=='object'||Array.isArray(files)) return {ok:false,error:'The agent response must be an object containing project files.'};
-    for(const key of ['index.html','styles.css','app.js']) if(typeof files[key]!=='string'||!files[key].trim()) return {ok:false,error:`The agent must return a complete ${key} file.`};
+    const required=['index.html','styles.css','app.js'];
+    if(Object.keys(files).length!==required.length||Object.keys(files).some(key=>!required.includes(key))) return {ok:false,error:'The agent response must contain only index.html, styles.css, and app.js.'};
+    for(const key of required) if(typeof files[key]!=='string'||!files[key].trim()) return {ok:false,error:`The agent must return a complete ${key} file.`};
     const bytes=files['index.html'].length+files['styles.css'].length+files['app.js'].length;
     if(bytes>250000) return {ok:false,error:'The generated files exceed the 250 KB safety limit.'};
     if(!/<!doctype html/i.test(files['index.html'])||!/<html[\s>]/i.test(files['index.html'])) return {ok:false,error:'The generated HTML is not a complete HTML document.'};

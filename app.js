@@ -403,7 +403,7 @@ Implement the change as a complete, verified vertical slice.`}]);
         else if(a==='test-model'){testModel();}
         else if(a==='clear-model'){sessionStorage.removeItem('workdo-api-key');$('#modelStatus').textContent='API key cleared from this session.';toast('Model key cleared.');}
         else if(a==='backup-workspace'){downloadText('workdo-backup.json',JSON.stringify(state,null,2),'application/json');}
-        else if(a==='clear-workspace'){if(confirm('Clear all WorkDo data from this browser? Download a backup first if you need it.')){state={projects:[],drafts:[],tasks:[],assets:[],sharedBackends:[],settings:{profile:'Workspace owner',theme:'light',endpoint:'https://api.openai.com/v1/chat/completions',model:'gpt-4o-mini',defaultMode:'deep',supabaseUrl:''},activity:[],trash:[],components:[],customSkills:[]};await saveState();toast('Workspace cleared.');go('home');}}
+        else if(a==='clear-workspace'){if(confirm('Clear all WorkDo data from this browser? Download a backup first if you need it.')){const fresh={projects:[],drafts:[],tasks:[],assets:[],sharedBackends:[],settings:{profile:'Workspace owner',theme:'light',endpoint:'https://api.openai.com/v1/chat/completions',model:'gpt-4o-mini',defaultMode:'deep',supabaseUrl:''},activity:[],trash:[],components:[],customSkills:[]};state=fresh;await saveState();sessionStorage.removeItem('workdo-api-key');sessionStorage.removeItem('workdo-supabase-key');sessionStorage.removeItem('workdo-supabase-token');sessionStorage.removeItem('workdo-supabase-user');toast('Workspace and session credentials cleared.');go('home');}}
         else if(a==='new-version'){}
       }catch(err){console.error(err);toast(err.message||'Something went wrong.');}
     }

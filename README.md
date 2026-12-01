@@ -9,7 +9,8 @@ Open `index.html` in a modern browser or serve this directory with any static fi
 ## Included features
 
 - Prompt-to-project flow with editable requirements before generation
-- Offline starter generation for responsive web and mobile-first web apps\n- Installable PWA shell with a versioned offline cache for the WorkDo workspace
+- Offline starter generation for responsive web and mobile-first web apps
+- Installable PWA shell with a versioned offline cache for the WorkDo workspace
 - Optional OpenAI-compatible model provider for project code edits and selected general tasks
 - Project lifecycle: search, favorites, duplicate, trash, restore, and permanent delete
 - Editor with sandboxed preview, desktop/tablet/mobile sizing, file tree, and source editor

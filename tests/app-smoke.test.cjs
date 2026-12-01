@@ -66,3 +66,11 @@ test('service worker caches the local app shell and only falls back for navigati
   assert.match(worker, /Response\.error\(\)/);
   assert.match(worker, /workdo-shell-v1/);
 });
+
+
+test('PWA manifest is valid and configured for standalone installation', () => {
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, './');
+  assert.ok(manifest.icons.some(icon => icon.src === './icon.svg'));
+});

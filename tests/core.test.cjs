@@ -175,3 +175,12 @@ test('agent file validation rejects unexpected files and malformed payloads', ()
   assert.equal(Core.validateAgentFiles([]).ok, false);
   assert.equal(Core.validateAgentFiles(null).ok, false);
 });
+
+
+test('model API endpoint validation prevents sending keys over insecure remote HTTP', () => {
+  assert.equal(Core.validateModelEndpoint('https://api.example.com/v1/chat/completions').ok, true);
+  assert.equal(Core.validateModelEndpoint('http://localhost:1234/v1').ok, true);
+  assert.equal(Core.validateModelEndpoint('http://192.168.1.5:1234/v1').ok, false);
+  assert.equal(Core.validateModelEndpoint('javascript:alert(1)').ok, false);
+  assert.equal(Core.validateModelEndpoint('https://user:pass@example.com/v1').ok, false);
+});

@@ -308,11 +308,13 @@ ${p.files['app.js']}
 Implement the change as a complete, verified vertical slice.`}]);
       let parsed;
       try{
-        parsed=JSON.parse(content.replace(/^\\`\\`\\`(?:json)?\\s*/,'').replace(/\\s*\\`\\`\\`$/,''));
+        parsed=JSON.parse(content.replace(/^\s*```(?:json)?\s*/,'').replace(/\s*```\s*$/,''));
       }catch(_){throw new Error('The model response was not valid JSON. Existing files were kept.');}
       if(!parsed['index.html']||!parsed['styles.css']||!parsed['app.js']) throw new Error('The model did not return all three project files. Existing files were kept.');
       const validation=Core.validateAgentFiles(parsed);
       if(!validation.ok) throw new Error(`${validation.error} Existing files were kept.`);
+      for(const [name,code] of Object.entries(parsed)){if(typeof code!=='string')throw new Error(`The agent returned a non-text file for ${name}. Existing files were kept.`);}
+      try{new Function(parsed['app.js']);}catch(err){throw new Error(`The agent generated invalid JavaScript: ${err.message}. Existing files were kept.`);}
       const audit=Core.analyzeProject({files:parsed});
       if(audit.score<50) throw new Error(`Agent self-check rejected the result (${audit.score}/100). Existing files were kept.`);
       updateProject(id,x=>({...x,files:{...x.files,...parsed},updatedAt:new Date().toISOString(),agentRun:{status:'verified',startedAt,completedAt:new Date().toISOString(),request:message,quality:audit.score},messages:[...x.messages,{id:uid('msg'),role:'user',text:message,createdAt:startedAt},{id:uid('msg'),role:'assistant',text:`Implemented and self-checked the requested change (${audit.score}/100 quality audit). Review the preview before exporting.`,createdAt:new Date().toISOString()}]}));
@@ -329,6 +331,7 @@ Implement the change as a complete, verified vertical slice.`}]);
     if(action){const a=action.dataset.action,id=action.dataset.id;
       try{
         if(a==='new-project')newProjectModal();
+        else if(a==='copy-agent-guide'){const guide=agentGuide();try{await navigator.clipboard.writeText(guide);toast('Agent guide copied.');}catch(_){downloadText('SKILL.md',guide,'text/markdown');toast('Clipboard unavailable. Downloaded SKILL.md instead.');}}
         else if(a==='close-modal'){if(e.target===action||action.tagName==='BUTTON')closeModal();}
         else if(a==='prompt-suggestions'){const ideas=['Build a study planner with subjects, tasks, and weekly progress.','Create a portfolio for a student developer with projects and contact details.','Design a simple booking app for a small fitness studio.','Build a personal finance dashboard with categories and monthly summaries.'];const ta=$('#createForm textarea');if(ta)ta.value=ideas[Math.floor(Math.random()*ideas.length)];}
         else if(a==='open-project')go(`editor/${id}?tab=preview`);
@@ -406,11 +409,11 @@ Implement the change as a complete, verified vertical slice.`}]);
   document.addEventListener('submit', async (e) => {
     const form=e.target;if(!form.matches('form'))return;e.preventDefault();const fd=new FormData(form);
     try{
-      if(form.id==='createForm'||form.id==='modalCreateForm'){startDraft(fd.get('prompt'),fd.get('type'),fd.get('mode')||'deep',null,fd.get('asset')||'',fd.get('sharedBackend')||'');if(form.id==='modalCreateForm')closeModal();}
+      if(form.id==='createForm'||form.id==='modalCreateForm'){const prompt=String(fd.get('prompt')||'').trim();if(!prompt){form.elements.prompt?.focus();toast('Describe what you want to build first.');return;}startDraft(prompt,fd.get('type'),fd.get('mode')||'deep',null,fd.get('asset')||'',fd.get('sharedBackend')||'');if(form.id==='modalCreateForm')closeModal();}
       else if(form.id==='renameForm'){const id=form.dataset.id;updateProject(id,p=>({...p,name:String(fd.get('name')).trim(),updatedAt:new Date().toISOString()}));closeModal();toast('Project renamed.');render();}
       else if(form.id==='newFileForm'){const id=form.dataset.id;const name=String(fd.get('filename')).trim();if(!name||name.includes('..')||name.startsWith('/'))throw new Error('Enter a valid project file name.');updateProject(id,p=>({...p,files:{...p.files,[name]:'// New file\n'},_selectedFile:name}));closeModal();render();}
       else if(form.id==='requirementsEditForm'){updateProject(form.dataset.id,p=>({...p,requirements:fd.get('requirements')}));closeModal();toast('Requirements saved.');render();}
-      else if(form.id==='newTableForm'){const id=form.dataset.id;const columns=String(fd.get('columns')).split(',').map(x=>x.trim()).filter(Boolean);if(!columns.length)throw new Error('Add at least one field.');mutateTables(id,tables=>[...tables,{id:uid('table'),name:String(fd.get('name')).trim(),columns,rows:[]}]);closeModal();toast('Table created.');render();}
+      else if(form.id==='newTableForm'){const id=form.dataset.id;const checked=Core.validateTableDefinition(fd.get('name'),fd.get('columns'));if(!checked.ok)throw new Error(checked.error);const existing=getTables(getProject(id));if(existing.some(t=>String(t.name).toLowerCase()===checked.name.toLowerCase()))throw new Error('A table with this name already exists.');mutateTables(id,tables=>[...tables,{id:uid('table'),name:checked.name,columns:checked.columns,rows:[]}]);await saveState();closeModal();toast('Table created.');render();}
       else if(form.id==='addRowForm'){const id=form.dataset.id,tableId=form.dataset.table;const row={};for(const [k,v] of fd.entries())if(k!=='')row[k]=String(v);mutateTables(id,tables=>tables.map(t=>t.id===tableId?{...t,rows:[...t.rows,row]}:t));closeModal();toast('Record saved.');render();}
       else if(form.id==='seoForm'){const id=form.dataset.id;updateProject(id,p=>({...p,seo:{title:fd.get('title'),description:fd.get('description'),keywords:String(fd.get('keywords')).split(',').map(x=>x.trim()).filter(Boolean)}}));toast('SEO settings saved.');}
       else if(form.id==='supabaseSettingsForm'){state.settings.supabaseUrl=String(fd.get('supabaseUrl')).trim().replace(/\/$/,'');if(fd.get('supabaseKey'))sessionStorage.setItem('workdo-supabase-key',String(fd.get('supabaseKey')).trim());await saveState();$('#supabaseStatus').textContent=supabaseKey()?'Supabase settings saved. Key is session-only.':'URL saved. Add a publishable key to connect.';toast('Supabase connection settings saved.');}
@@ -431,7 +434,7 @@ Implement the change as a complete, verified vertical slice.`}]);
     const t=e.target;
     if(t.id==='assetUpload'&&t.files?.length){for(const file of [...t.files]){if(file.size>20*1024*1024){toast(`${file.name} is larger than 20 MB.`);continue;}const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file);});const type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'other';state.assets.push({id:uid('asset'),name:file.name,type,size:file.size,mime:file.type,data,createdAt:new Date().toISOString()});}await saveState();render();toast('Assets uploaded.');}
     if(t.id==='deviceSelect'){const d=$('#previewDevice');if(d){d.className='preview-device'+(t.value==='desktop'?'':` ${t.value}`);}}
-    if(t.id==='restoreBackup'&&t.files?.[0]){try{const data=JSON.parse(await t.files[0].text());if(!data.projects||!data.settings)throw new Error('This does not look like a WorkDo backup.');if(confirm('Replace the current workspace with this backup?')){state={...state,...data};await saveState();toast('Backup restored.');render();}}catch(err){toast(err.message||'Could not restore backup.');}}
+    if(t.id==='restoreBackup'&&t.files?.[0]){try{const data=JSON.parse(await t.files[0].text());if(!Core.isValidWorkspaceBackup(data))throw new Error('This backup file has an invalid WorkDo workspace structure.');if(confirm('Replace the current workspace with this backup?')){state={...state,...data};await saveState();toast('Backup restored.');render();}}catch(err){toast(err.message||'Could not restore backup.');}}
   });
   document.addEventListener('input',(e)=>{
     if(e.target.id==='projectSearch'){const q=e.target.value;const cards=$$('.project-card');cards.forEach(c=>{c.style.display=c.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';});}

@@ -49,6 +49,7 @@ Run:
 ```bash
 node --check app.js
 node --check core.js
+node --check sw.js
 node --test tests/*.test.cjs
 ```
 

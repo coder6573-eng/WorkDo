@@ -43,26 +43,64 @@
       tables: [], skills: [], assets: []
     };
   }
+  function planEdit(prompt) {
+    const message = String(prompt || '').trim();
+    const intents = [];
+    if (!message) return { intents, confidence: 0 };
+    if (/(?:change|set|make|rename)\s+(?:the\s+)?(?:main\s+)?heading\s+(?:to|as)|heading\s+to/i.test(message)) intents.push('heading');
+    if (/\b(?:dark|night)\s*(?:mode|theme)?\b/i.test(message)) intents.push('dark-theme');
+    if (/\b(?:purple|violet)\b.*\bbutton\b|\bbutton\b.*\b(?:purple|violet)\b/i.test(message)) intents.push('button-color');
+    if (/\b(?:add|create)\b.*\b(?:section|about|feature|content)\b/i.test(message)) intents.push('section');
+    if (/\b(?:change|rename|set)\b.*\b(?:button|cta)\b.*\b(?:text|label)\b/i.test(message)) intents.push('button-label');
+    return { intents, confidence: Math.min(0.98, 0.55 + intents.length * 0.12) };
+  }
+
   function applyOfflineEdit(project, prompt) {
     const copy = structuredClone(project);
     const message = String(prompt || '').trim();
-    const match = message.match(/(?:change|set|make|rename)\s+(?:the\s+)?(?:main\s+)?heading\s+(?:to|as)\s+["“']?(.+?)["”']?$/i) || message.match(/heading\s+to\s+["“']?(.+?)["”']?$/i);
-    if (match && copy.files['index.html']) {
-      const heading = match[1].replace(/["”']+$/g, '').trim();
+    const plan = planEdit(message);
+    const headingMatch = message.match(/(?:change|set|make|rename)\s+(?:the\s+)?(?:main\s+)?heading\s+(?:to|as)\s+["“']?(.+?)["”']?$/i) || message.match(/heading\s+to\s+["“']?(.+?)["”']?$/i);
+    let changed = false;
+
+    if (headingMatch && copy.files['index.html']) {
+      const heading = headingMatch[1].replace(/["”']+$/g, '').trim();
       const safe = escapeHtml(heading);
       copy.files['index.html'] = copy.files['index.html'].replace(/<h1>[\s\S]*?<\/h1>/i, `<h1>${safe}</h1>`).replace(/<title>[\s\S]*?<\/title>/i, `<title>${safe}</title>`);
       copy.name = heading;
       copy.seo.title = heading;
-    } else if (/dark|night/i.test(message)) {
+      changed = true;
+    }
+    if (plan.intents.includes('dark-theme')) {
       copy.files['styles.css'] = copy.files['styles.css'].replace(':root{', ':root{color-scheme:dark;').replace('background:#f6f7fb', 'background:#171923').replace('color:#1b1c20', 'color:#f4f5fa').replace('background:white', 'background:#242737');
-    } else if (/button/i.test(message) && /purple|violet/i.test(message)) {
+      changed = true;
+    }
+    if (plan.intents.includes('button-color')) {
       copy.files['styles.css'] = copy.files['styles.css'].replace('#6558e8', '#7c3aed');
-    } else {
+      changed = true;
+    }
+    if (plan.intents.includes('button-label')) {
+      const labelMatch = message.match(/(?:button|cta)\s+(?:text|label)\s+(?:to|as)\s+["“']?(.+?)["”']?$/i);
+      if (labelMatch) {
+        const safeLabel = escapeHtml(labelMatch[1].replace(/["”']+$/g, '').trim());
+        copy.files['index.html'] = copy.files['index.html'].replace(/(<button[^>]*id="(?:startBtn|exploreBtn)"[^>]*>)[\s\S]*?(<\/button>)/i, `$1${safeLabel} $2`);
+        changed = true;
+      }
+    }
+    if (plan.intents.includes('section')) {
+      const safe = escapeHtml(message);
+      copy.files['index.html'] = copy.files['index.html'].replace('</main>', `<section class="about"><div><span class="eyebrow">Next iteration</span><h2>New section</h2></div><p>${safe}</p></section></main>`);
+      changed = true;
+    }
+    if (!changed) {
       const safe = escapeHtml(message);
       copy.files['index.html'] = copy.files['index.html'].replace('</main>', `<section class="about"><div><span class="eyebrow">Next iteration</span><h2>Update added</h2></div><p>${safe}</p></section></main>`);
     }
     copy.updatedAt = now();
-    copy.messages = [...(copy.messages || []), { id: uid('msg'), role: 'user', text: message, createdAt: now() }, { id: uid('msg'), role: 'assistant', text: 'I applied this change in offline mode. For open-ended code generation, connect a model in Settings.', createdAt: now() }];
+    copy.messages = [...(copy.messages || []),
+      { id: uid('msg'), role: 'user', text: message, createdAt: now() },
+      { id: uid('msg'), role: 'assistant', text: changed ? `Applied offline agent plan: ${plan.intents.join(', ') || 'custom content'}.` : 'Applied the request as a safe content update. For open-ended code generation, connect a model in Settings.', createdAt: now() }
+    ];
+    copy.agentPlan = { ...plan, appliedAt: now() };
     return copy;
   }
   function createVersion(project, label = '') {
@@ -113,5 +151,5 @@
     ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true); ev.setUint16(8,central.length,true); ev.setUint16(10,central.length,true); ev.setUint32(12,centralSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
     return new Blob([...local,...central,end],{type:'application/zip'});
   }
-  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject };
+  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject };
 });

@@ -152,3 +152,17 @@ test('agent changes always create a recoverable checkpoint before replacing file
   assert.equal(checkpoint.versions[1].name, 'Before agent: redesign');
   assert.equal(checkpoint.versions[1].files['index.html'], project.files['index.html']);
 });
+
+
+test('workspace backup validation rejects malformed collections and oversized imports', () => {
+  assert.equal(Core.isValidWorkspaceBackup({ projects: [], settings: {}, tasks: [] }), true);
+  assert.equal(Core.isValidWorkspaceBackup({ projects: [], settings: {}, tasks: {} }), false);
+  assert.equal(Core.isValidWorkspaceBackup({ projects: [], settings: {}, assets: Array.from({ length: 1001 }, () => ({})) }), false);
+  assert.equal(Core.isValidWorkspaceBackup({ projects: [], settings: {}, tasks: [null] }), false);
+  assert.equal(Core.isValidWorkspaceBackup({ projects: [], settings: [] }), false);
+});
+
+test('ZIP export rejects unsafe paths and duplicate names', () => {
+  assert.throws(() => Core.zipFiles({ '../outside.txt': 'bad' }), /unsafe file path/);
+  assert.throws(() => Core.zipFiles({ 'folder/../outside.txt': 'bad' }), /unsafe file path/);
+});

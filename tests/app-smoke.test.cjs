@@ -30,7 +30,7 @@ test('agent path has defensive validation and a restore checkpoint', () => {
   assert.ok(app.includes('Core.validateAgentFiles(parsed)'));
   assert.ok(app.includes("new Function(parsed['app.js'])"));
   assert.ok(app.includes('Core.analyzeProject({files:parsed})'));
-  assert.ok(app.includes('Core.createVersion(x,"Before agent:'));
+  assert.ok(app.includes('Core.createVersion(x,`Before agent:'));
   assert.ok(app.includes('Existing files were kept'));
 });
 

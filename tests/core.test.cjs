@@ -144,3 +144,11 @@ test('create project form rejects a blank prompt and accepts a real description'
   const valid = Core.validateProjectPrompt('Build a task tracker for students');
   assert.deepEqual(valid, { ok: true, prompt: 'Build a task tracker for students' });
 });
+
+test('agent changes always create a recoverable checkpoint before replacing files', () => {
+  const project = Core.createProject({ name: 'Agent restore point', prompt: 'Build an example app' });
+  const checkpoint = Core.createVersion(project, 'Before agent: redesign');
+  assert.equal(checkpoint.versions.length, 2);
+  assert.equal(checkpoint.versions[1].name, 'Before agent: redesign');
+  assert.equal(checkpoint.versions[1].files['index.html'], project.files['index.html']);
+});

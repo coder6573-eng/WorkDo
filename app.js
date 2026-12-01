@@ -385,7 +385,7 @@ Implement the change as a complete, verified vertical slice.`}]);
         else if(a==='import-skill'){modal('Import custom skill',`<form id="importSkillForm" class="stack"><div class="field"><label>Skill package (JSON)</label><input type="file" name="file" accept=".zip,.json,.md,.txt" required></div><button class="button primary" type="submit">Import skill</button></form>`);}
         else if(a==='agent-mode'){agentMode=action.dataset.mode;render();}
         else if(a==='download-agent-guide'){downloadText('SKILL.md',agentGuide(),'text/markdown');}
-        else if(a==='copy-agent-guide'){await navigator.clipboard?.writeText(agentGuide());toast('Agent guide copied.');}
+        else if(a==='copy-agent-guide'){const guide=agentGuide();try{if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(guide);toast('Agent guide copied.');}catch(_){downloadText('SKILL.md',guide,'text/markdown');toast('Clipboard unavailable. Downloaded SKILL.md instead.');}}
         else if(a==='doc-search'){modal('Search documentation',`<div class="field"><label>Search topics</label><input id="docSearchInput" placeholder="Try ‘backend’, ‘SEO’, or ‘export’…"></div><div id="docSearchResults" class="stack" style="margin-top:14px">${docs.map(d=>`<button class="button" style="justify-content:flex-start" data-action="doc-section" data-id="${d[0]}">${esc(d[1])}</button>`).join('')}</div>`);setTimeout(()=>$('#docSearchInput')?.focus(),0);}
         else if(a==='doc-section'){docsSection=id;closeModal();go('docs');render();}
         else if(a==='settings-section'){settingsSection=id;render();}
@@ -445,7 +445,7 @@ Implement the change as a complete, verified vertical slice.`}]);
     if(e.target.id==='skillSearch'){const q=e.target.value.toLowerCase();$$('#skillsGrid .skill-card').forEach(c=>c.style.display=c.dataset.search.includes(q)?'':'none');}
     if(e.target.id==='docSearchInput'){const q=e.target.value.toLowerCase();$$('#docSearchResults button').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?'':'none');}
   });
-  document.addEventListener('click',async e=>{if(e.target.closest('[data-action="copy-generated-component"]')){await navigator.clipboard?.writeText(window.__generatedComponent||'');toast('Component code copied.');}});
+  document.addEventListener('click',async e=>{if(e.target.closest('[data-action="copy-generated-component"]')){const code=window.__generatedComponent||'';try{if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(code);toast('Component code copied.');}catch(_){downloadText('component-snippet.html',code,'text/html');toast('Clipboard unavailable. Downloaded component-snippet.html instead.');}}});
   async function testModel(){const status=$('#modelStatus');if(status)status.textContent='Testing provider connection…';try{const result=await callModel([{role:'user',content:'Reply with exactly: WorkDo connection successful.'}]);if(status)status.textContent='Connected: '+result.slice(0,80);toast('Model connection successful.');}catch(err){if(status)status.textContent='Connection failed: '+err.message;toast('Model connection failed.');}}
   $('#mobileMenu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
   $('#helpButton').addEventListener('click',()=>go('docs'));

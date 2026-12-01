@@ -280,6 +280,8 @@ Return complete file contents, no markdown fences.
     const key=sessionStorage.getItem('workdo-api-key');
     if(!key) throw new Error('No model API key is set. Configure one in Settings → AI provider.');
     const endpoint=state.settings.endpoint||'https://api.openai.com/v1/chat/completions';
+    const endpointCheck=Core.validateModelEndpoint(endpoint);
+    if(!endpointCheck.ok) throw new Error(endpointCheck.error);
     const controller=typeof AbortController!=='undefined'?new AbortController():null;
     const timeout=controller?setTimeout(()=>controller.abort(),90000):null;
     try {

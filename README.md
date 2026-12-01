@@ -48,7 +48,7 @@ Run:
 ```bash
 node --check app.js
 node --check core.js
-node --test tests/core.test.cjs
+node --test tests/*.test.cjs
 ```
 
 ## Repository

@@ -121,6 +121,29 @@
   }
 
 
+
+  function validateTableDefinition(name, fields) {
+    const rawName=String(name??'').trim();
+    if(!rawName||!/^[a-zA-Z0-9 _-]+$/.test(rawName)) return {ok:false,error:'Enter a table name using letters, numbers, spaces, underscores, or hyphens.'};
+    const rawFields=String(fields??'').split(',').map(x=>x.trim()).filter(Boolean);
+    if(!rawFields.length) return {ok:false,error:'Add at least one field.'};
+    if(rawFields.some(x=>!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(x))) return {ok:false,error:'Field names can contain only letters, numbers, and underscores.'};
+    const seen=new Set();
+    for(const col of rawFields){const key=col.toLowerCase();if(seen.has(key))return {ok:false,error:'Field names must be unique.'};seen.add(key);}
+    return {ok:true,name:rawName,columns:rawFields};
+  }
+  function isValidWorkspaceBackup(data) {
+    return Boolean(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.projects)&&Array.isArray(data.drafts||[])&&Array.isArray(data.tasks||[])&&Array.isArray(data.assets||[])&&data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings));
+  }
+  function validateAgentFiles(files) {
+    if(!files||typeof files!=='object'||Array.isArray(files)) return {ok:false,error:'The agent response must be an object containing project files.'};
+    for(const key of ['index.html','styles.css','app.js']) if(typeof files[key]!=='string'||!files[key].trim()) return {ok:false,error:`The agent must return a complete ${key} file.`};
+    const bytes=files['index.html'].length+files['styles.css'].length+files['app.js'].length;
+    if(bytes>250000) return {ok:false,error:'The generated files exceed the 250 KB safety limit.'};
+    if(!/<!doctype html/i.test(files['index.html'])||!/<html[\s>]/i.test(files['index.html'])) return {ok:false,error:'The generated HTML is not a complete HTML document.'};
+    return {ok:true,bytes};
+  }
+
   function analyzeProject(project) {
     const html=String(project?.files?.['index.html']||''), css=String(project?.files?.['styles.css']||''), js=String(project?.files?.['app.js']||'');
     const checks=[
@@ -151,5 +174,5 @@
     ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true); ev.setUint16(8,central.length,true); ev.setUint16(10,central.length,true); ev.setUint32(12,centralSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
     return new Blob([...local,...central,end],{type:'application/zip'});
   }
-  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject };
+  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject, validateTableDefinition, isValidWorkspaceBackup, validateAgentFiles };
 });

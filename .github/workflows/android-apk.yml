@@ -40,7 +40,7 @@ jobs:
       - name: Prepare offline website assets
         run: |
           mkdir -p app/src/main/assets/site
-          cp index.html styles.css core.js app.js app/src/main/assets/site/
+          cp index.html styles.css core.js app.js manifest.webmanifest icon.svg sw.js app/src/main/assets/site/
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug

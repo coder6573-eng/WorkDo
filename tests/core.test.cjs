@@ -184,3 +184,17 @@ test('model API endpoint validation prevents sending keys over insecure remote H
   assert.equal(Core.validateModelEndpoint('javascript:alert(1)').ok, false);
   assert.equal(Core.validateModelEndpoint('https://user:pass@example.com/v1').ok, false);
 });
+
+
+test('preview security policy is injected for lowercase, uppercase, and headless documents', () => {
+  const policy = "Content-Security-Policy";
+  const lower = Core.previewSourceForFiles({ 'index.html': '<!doctype html><html><head></head><body>ok</body></html>' });
+  const upper = Core.previewSourceForFiles({ 'index.html': '<!doctype html><HTML><HEAD></HEAD><BODY>ok</BODY></HTML>' });
+  const headless = Core.previewSourceForFiles({ 'index.html': '<!doctype html><html><body>ok</body></html>' });
+  assert.ok(lower.includes(policy));
+  assert.ok(upper.includes(policy));
+  assert.ok(headless.includes(policy));
+  assert.match(headless, /<head><meta http-equiv="Content-Security-Policy"/);
+  assert.match(lower, /connect-src 'none'/);
+  assert.match(lower, /form-action 'none'/);
+});

@@ -166,3 +166,12 @@ test('ZIP export rejects unsafe paths and duplicate names', () => {
   assert.throws(() => Core.zipFiles({ '../outside.txt': 'bad' }), /unsafe file path/);
   assert.throws(() => Core.zipFiles({ 'folder/../outside.txt': 'bad' }), /unsafe file path/);
 });
+
+
+test('agent file validation rejects unexpected files and malformed payloads', () => {
+  const valid = { 'index.html': '<!doctype html><html><head></head><body><h1>Demo</h1></body></html>', 'styles.css': 'body{}', 'app.js': 'console.log(1)' };
+  assert.equal(Core.validateAgentFiles(valid).ok, true);
+  assert.equal(Core.validateAgentFiles({ ...valid, 'secret.txt': 'unexpected' }).ok, false);
+  assert.equal(Core.validateAgentFiles([]).ok, false);
+  assert.equal(Core.validateAgentFiles(null).ok, false);
+});

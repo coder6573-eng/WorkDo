@@ -214,7 +214,9 @@
       const ch=new Uint8Array(46+n.length), cv=new DataView(ch.buffer);
       cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint16(8,0,true); cv.setUint16(10,0,true); cv.setUint16(12,dosTime,true); cv.setUint16(14,dosDate,true); cv.setUint32(16,crc,true); cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true); cv.setUint16(28,n.length,true); cv.setUint16(30,0,true); cv.setUint16(32,0,true); cv.setUint32(34,0,true); cv.setUint32(38,0,true); cv.setUint32(42,offset,true); ch.set(n,46); central.push(ch); offset+=lh.length+data.length;
     }
-    const centralSize=central.reduce((n,b)=>n+b.length,0);\n    if(centralSize>0xffffffff||offset+centralSize>0xffffffff) throw new Error('ZIP export exceeds the supported ZIP32 size limit.');\n    const end=new Uint8Array(22), ev=new DataView(end.buffer);
+    const centralSize=central.reduce((n,b)=>n+b.length,0);
+    if(centralSize>0xffffffff||offset+centralSize>0xffffffff) throw new Error('ZIP export exceeds the supported ZIP32 size limit.');
+    const end=new Uint8Array(22), ev=new DataView(end.buffer);
     ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true); ev.setUint16(8,central.length,true); ev.setUint16(10,central.length,true); ev.setUint32(12,centralSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
     return new Blob([...local,...central,end],{type:'application/zip'});
   }

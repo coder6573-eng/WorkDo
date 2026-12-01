@@ -461,7 +461,21 @@ Implement the change as a complete, verified vertical slice.`}]);
     const t=e.target;
     if(t.id==='assetUpload'&&t.files?.length){for(const file of [...t.files]){if(file.size>20*1024*1024){toast(`${file.name} is larger than 20 MB.`);continue;}const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file);});const type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'other';state.assets.push({id:uid('asset'),name:file.name,type,size:file.size,mime:file.type,data,createdAt:new Date().toISOString()});}await saveState();render();toast('Assets uploaded.');}
     if(t.id==='deviceSelect'){const d=$('#previewDevice');if(d){d.className='preview-device'+(t.value==='desktop'?'':` ${t.value}`);}}
-    if(t.id==='restoreBackup'&&t.files?.[0]){try{const data=JSON.parse(await t.files[0].text());if(!Core.isValidWorkspaceBackup(data))throw new Error('This backup file has an invalid WorkDo workspace structure.');if(confirm('Replace the current workspace with this backup?')){state={...state,...data};await saveState();toast('Backup restored.');render();}}catch(err){toast(err.message||'Could not restore backup.');}}
+    if(t.id==='restoreBackup'&&t.files?.[0]){
+      try{
+        const file=t.files[0];
+        if(file.size>50*1024*1024) throw new Error('Backup files must be 50 MB or smaller.');
+        const data=JSON.parse(await file.text());
+        if(!Core.isValidWorkspaceBackup(data)) throw new Error('This backup file has an invalid WorkDo workspace structure.');
+        if(confirm('Replace the current workspace with this backup?')){
+          state={...state,...data};
+          await saveState();
+          toast('Backup restored.');
+          render();
+        }
+      }catch(err){toast(err.message||'Could not restore backup.');}
+      finally{t.value='';}
+    }
   });
   document.addEventListener('input',(e)=>{
     if(e.target.id==='projectSearch'){const q=e.target.value;const cards=$$('.project-card');cards.forEach(c=>{c.style.display=c.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';});}

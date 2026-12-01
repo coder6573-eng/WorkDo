@@ -57,3 +57,12 @@ test('application shell includes installable PWA metadata and safe service-worke
   assert.match(html, /serviceWorker\.register\("\.\/sw\.js"\)/);
   assert.match(html, /location\.protocol/);
 });
+
+
+test('service worker caches the local app shell and only falls back for navigation', () => {
+  const worker = read('sw.js');
+  assert.match(worker, /cache\.addAll\(SHELL_FILES\)/);
+  assert.match(worker, /request\.mode === 'navigate'/);
+  assert.match(worker, /Response\.error\(\)/);
+  assert.match(worker, /workdo-shell-v1/);
+});

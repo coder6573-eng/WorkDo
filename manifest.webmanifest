@@ -1,0 +1,19 @@
+{
+  "name": "WorkDo — Build something real",
+  "short_name": "WorkDo",
+  "description": "A local-first workspace for building and managing web projects.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#f7f8fc",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

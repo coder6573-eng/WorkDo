@@ -55,14 +55,6 @@
       await openDB();
       const saved = await new Promise((resolve, reject) => { const req = db.transaction('workspace','readonly').objectStore('workspace').get('main'); req.onsuccess=()=>resolve(req.result?.value); req.onerror=()=>reject(req.error); });
       if (saved) state = { ...state, ...saved };
-      if (!state.settings.provider) {
-        const legacyDefault = !state.settings.endpoint || state.settings.endpoint === 'https://api.openai.com/v1/chat/completions';
-        state.settings.provider = legacyDefault ? 'kilo' : 'custom';
-        if (legacyDefault) {
-          state.settings.endpoint = 'https://ai-gateway.kilo.ai/api/v1/chat/completions';
-          state.settings.model = 'nvidia/nemotron-3-ultra-550b-a55b:free';
-        }
-      }
     } catch (error) {
       try { const saved = JSON.parse(localStorage.getItem('workdo-state') || 'null'); if (saved) state = { ...state, ...saved }; } catch (_) {}
     }

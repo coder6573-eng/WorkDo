@@ -314,10 +314,11 @@ Act as a product engineer, not a one-shot code generator. Turn the user's reques
 When using a connected model, return JSON with exactly these string fields: index.html, styles.css, app.js.
 Return complete file contents, no markdown fences.
 `; }
-  async function callModel(messages) {
-    const provider=state.settings.provider||'kilo';
-    const key=sessionStorage.getItem('workdo-api-key')||'';
-    const request=Core.buildModelRequest(state.settings,key,messages);
+  async function callModel(messages, settingsOverride=null, keyOverride=null) {
+    const settings=settingsOverride||state.settings;
+    const provider=settings.provider||'kilo';
+    const key=keyOverride===null?(sessionStorage.getItem('workdo-api-key')||''):String(keyOverride||'');
+    const request=Core.buildModelRequest(settings,key,messages);
     const controller=typeof AbortController!=='undefined'?new AbortController():null;
     const timeout=controller?setTimeout(()=>controller.abort(),90000):null;
     try {
@@ -558,7 +559,33 @@ Implement the change as a complete, verified vertical slice.`}]);
     if(e.target.id==='docSearchInput'){const q=e.target.value.toLowerCase();$$('#docSearchResults button').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?'':'none');}
   });
   document.addEventListener('click',async e=>{if(e.target.closest('[data-action="copy-generated-component"]')){const code=window.__generatedComponent||'';try{if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(code);toast('Component code copied.');}catch(_){downloadText('component-snippet.html',code,'text/html');toast('Clipboard unavailable. Downloaded component-snippet.html instead.');}}});
-  async function testModel(){const status=$('#modelStatus');if(status)status.textContent='Testing provider connection…';try{const result=await callModel([{role:'user',content:'Reply with exactly: WorkDo connection successful.'}]);if(status)status.textContent='Connected: '+result.slice(0,80);toast('Model connection successful.');}catch(err){if(status)status.textContent='Connection failed: '+err.message;toast('Model connection failed.');}}
+  async function testModel(){
+    const status=$('#modelStatus');
+    if(status)status.textContent='Testing provider connection…';
+    try{
+      const form=$('#modelForm'),settings={...state.settings};
+      let key=sessionStorage.getItem('workdo-api-key')||'';
+      if(form){
+        const fd=new FormData(form);
+        settings.provider=String(fd.get('provider')||'kilo');
+        if(settings.provider==='kilo'){
+          settings.endpoint='https://ai-gateway.kilo.ai/api/v1/chat/completions';
+          settings.model='nvidia/nemotron-3-ultra-550b-a55b:free';
+          key='';
+        }else{
+          settings.endpoint=String(fd.get('endpoint')||'').trim();
+          settings.model=String(fd.get('model')||'').trim();
+          key=String(fd.get('apiKey')||key).trim();
+        }
+      }
+      const result=await callModel([{role:'user',content:'Reply with exactly: WorkDo connection successful.'}],settings,key);
+      if(status)status.textContent='Connected: '+result.slice(0,80);
+      toast('Model connection successful.');
+    }catch(err){
+      if(status)status.textContent='Connection failed: '+err.message;
+      toast('Model connection failed.');
+    }
+  }
   $('#mobileMenu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
   $('#helpButton').addEventListener('click',()=>go('docs'));
   $('#creditButton').addEventListener('click',()=>go('pricing'));

@@ -2,6 +2,8 @@ name: Build WorkDo APK
 
 on:
   push:
+    branches: [main, feat/kilo-nemotron-keyless]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 

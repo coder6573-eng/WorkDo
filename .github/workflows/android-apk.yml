@@ -2,7 +2,7 @@ name: Build WorkDo APK
 
 on:
   push:
-    branches: [main, feat/kilo-nemotron-keyless, fix/kilo-native-webview-bridge]
+    branches: [main, feat/kilo-nemotron-keyless, fix/kilo-native-webview-bridge, fix/nemotron-disable-thinking]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -42,14 +42,16 @@ jobs:
               model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
               messages: [{ role: 'user', content: 'Reply with exactly: WORKDO_KEYLESS_GATEWAY_OK' }],
               max_tokens: 32,
-              temperature: 0
+              temperature: 0,
+              reasoning_effort: 'none',
+              chat_template_kwargs: { enable_thinking: false }
             })
           });
           const payload = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error('Kilo gateway returned HTTP ' + response.status + ': ' + JSON.stringify(payload).slice(0, 500));
           const message = payload?.choices?.[0]?.message;
           const output = typeof message?.content === 'string' ? message.content : (typeof message?.reasoning === 'string' ? message.reasoning : '');
-          if (!output.trim()) throw new Error('Kilo returned an empty completion: ' + JSON.stringify(payload).slice(0, 500));
+          if (output.trim() !== 'WORKDO_KEYLESS_GATEWAY_OK') throw new Error('Kilo did not return the expected final answer: ' + output.slice(0, 500));
           console.log('Keyless Nemotron gateway responded. Model:', payload.model || 'not reported');
           console.log('Completion:', output.slice(0, 120));
           NODE

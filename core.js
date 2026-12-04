@@ -134,6 +134,20 @@
     return { ok: true, url: url.toString() };
   }
 
+  function buildModelRequest(settings = {}, key = '', messages = []) {
+    const provider = settings.provider === 'kilo' ? 'kilo' : 'custom';
+    const endpoint = provider === 'kilo' ? 'https://ai-gateway.kilo.ai/api/v1/chat/completions' : String(settings.endpoint || '').trim();
+    const model = provider === 'kilo' ? 'nvidia/nemotron-3-ultra-550b-a55b:free' : String(settings.model || '').trim();
+    const endpointCheck = validateModelEndpoint(endpoint);
+    if (!endpointCheck.ok) throw new Error(endpointCheck.error);
+    if (!Array.isArray(messages) || messages.length === 0) throw new Error('Add at least one model message.');
+    if (provider === 'custom' && !String(key || '').trim()) throw new Error('No model API key is set. Configure one in Settings → AI provider.');
+    if (!model) throw new Error('Enter a model name.');
+    const headers = { 'Content-Type': 'application/json' };
+    if (provider === 'custom') headers.Authorization = 'Bearer ' + String(key).trim();
+    return { endpoint: endpointCheck.url, init: { method: 'POST', headers, body: JSON.stringify({ model, messages, temperature: 0.3 }) } };
+  }
+
   function validateProjectPrompt(prompt) {
     const value=String(prompt??'').trim();
     return value?{ok:true,prompt:value}:{ok:false,error:'Describe what you want to build first.'};
@@ -222,5 +236,5 @@
     ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true); ev.setUint16(8,central.length,true); ev.setUint16(10,central.length,true); ev.setUint32(12,centralSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
     return new Blob([...local,...central,end],{type:'application/zip'});
   }
-  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject, validateTableDefinition, isValidWorkspaceBackup, validateAgentFiles, previewSourceForFiles, validateModelEndpoint, validateProjectPrompt };
+  return { uid, now, escapeHtml, titleFromPrompt, starterFiles, createProject, planEdit, applyOfflineEdit, createVersion, restoreVersion, zipFiles, analyzeProject, validateTableDefinition, isValidWorkspaceBackup, validateAgentFiles, previewSourceForFiles, validateModelEndpoint, buildModelRequest, validateProjectPrompt };
 });

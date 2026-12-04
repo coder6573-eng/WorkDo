@@ -10,7 +10,7 @@
   const toastNode = $('#toast');
   const DB_NAME = 'workdo-local-v1';
   let db = null;
-  let state = { projects: [], drafts: [], tasks: [], assets: [], sharedBackends: [], settings: { profile: 'Workspace owner', theme: 'light', endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', defaultMode: 'deep', supabaseUrl: '' }, activity: [], trash: [], components: [] };
+  let state = { projects: [], drafts: [], tasks: [], assets: [], sharedBackends: [], settings: { profile: 'Workspace owner', theme: 'light', provider: 'kilo', endpoint: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'nvidia/nemotron-3-ultra-550b-a55b:free', defaultMode: 'deep', supabaseUrl: '' }, activity: [], trash: [], components: [] };
   let currentRoute = 'home';
   let toastTimer = null;
   let activeProjectTab = 'preview';
@@ -55,6 +55,14 @@
       await openDB();
       const saved = await new Promise((resolve, reject) => { const req = db.transaction('workspace','readonly').objectStore('workspace').get('main'); req.onsuccess=()=>resolve(req.result?.value); req.onerror=()=>reject(req.error); });
       if (saved) state = { ...state, ...saved };
+      if (!state.settings.provider) {
+        const legacyDefault = !state.settings.endpoint || state.settings.endpoint === 'https://api.openai.com/v1/chat/completions';
+        state.settings.provider = legacyDefault ? 'kilo' : 'custom';
+        if (legacyDefault) {
+          state.settings.endpoint = 'https://ai-gateway.kilo.ai/api/v1/chat/completions';
+          state.settings.model = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+        }
+      }
     } catch (error) {
       try { const saved = JSON.parse(localStorage.getItem('workdo-state') || 'null'); if (saved) state = { ...state, ...saved }; } catch (_) {}
     }
@@ -190,7 +198,7 @@
       : `<form id="supabaseAuthForm" class="stack" style="max-width:520px;margin-top:12px"><div class="field"><label>Email</label><input name="email" type="email" required placeholder="you@example.com"></div><div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div><div class="row"><button class="button primary" type="submit">Sign in</button><button class="button" type="button" data-action="supabase-signup">Create account</button></div></form>`;
     let content='';
     if(settingsSection==='general') content=`<section class="panel panel-pad"><h2 class="panel-title">Workspace profile</h2><form id="profileForm" class="stack" style="max-width:540px;margin-top:15px"><div class="field"><label>Display name</label><input name="profile" value="${esc(s.profile||'Workspace owner')}"></div><div class="field"><label>Default build mode</label><select name="defaultMode"><option value="deep" ${s.defaultMode==='deep'?'selected':''}>Deep Build</option><option value="fast" ${s.defaultMode==='fast'?'selected':''}>Fast Build</option></select></div><button class="button primary" type="submit">Save preferences</button></form><div class="divider"></div><h3 class="panel-title">Appearance</h3><p class="panel-subtitle">WorkDo currently uses the light workspace theme.</p><span class="badge">Light theme</span></section>`;
-    else if(settingsSection==='ai') content=`<section class="panel panel-pad"><h2 class="panel-title">AI model provider</h2><p class="panel-subtitle">Use an OpenAI-compatible chat completions endpoint. Your key stays in session storage for this browser session only.</p><div class="callout warning">Security note: entering an API key into a browser app exposes it to this browser environment. Do not use a key with access to sensitive or high-cost resources. A server-side proxy is safer for a public deployment.</div><form id="modelForm" class="stack" style="max-width:620px;margin-top:17px"><div class="field"><label>API endpoint</label><input name="endpoint" value="${esc(s.endpoint)}" placeholder="https://api.openai.com/v1/chat/completions"></div><div class="field"><label>Model name</label><input name="model" value="${esc(s.model)}" placeholder="model-name"></div><div class="field"><label>API key (session only)</label><input name="apiKey" type="password" autocomplete="off" placeholder="Paste your API key"><span class="field-help">Key is not saved to project files or exported ZIPs. It is cleared when this tab's session ends.</span></div><div class="row"><button class="button primary" type="submit">Save provider settings</button><button class="button" type="button" data-action="test-model">Test connection</button><button class="button danger" type="button" data-action="clear-model">Clear key</button></div><div id="modelStatus" class="status-line">${sessionStorage.getItem('workdo-api-key')?'A key is set for this session.':'No API key set.'}</div></form></section>`;
+    else if(settingsSection==='ai') content=`<section class="panel panel-pad"><h2 class="panel-title">AI model provider</h2><p class="panel-subtitle">Use Kilo Gateway Nemotron 3 Ultra for free without an API key, or connect your own OpenAI-compatible provider.</p><div class="callout success" style="margin-bottom:12px"><b>Kilo Gateway · free and keyless</b><br>Nemotron 3 Ultra. Anonymous requests are limited to 200 per hour per IP; upstream availability can vary.</div><div class="callout warning">NVIDIA marks its free Ultra endpoint as trial use. Prompts and outputs may be logged and used to improve NVIDIA products. Do not send passwords, personal information, private project data, or other confidential content.</div><div class="callout warning">Security note: entering an API key into a browser app exposes it to this browser environment. Do not use a key with access to sensitive or high-cost resources. A server-side proxy is safer for a public deployment.</div><form id="modelForm" class="stack" style="max-width:620px;margin-top:17px"><div class="field"><label>Provider</label><select name="provider" id="modelProvider"><option value="kilo" ${(s.provider||"kilo")==="kilo"?"selected":""}>Kilo Gateway — Nemotron 3 Ultra (free, keyless)</option><option value="custom" ${s.provider==="custom"?"selected":""}>Custom OpenAI-compatible provider (API key required)</option></select></div><div class="field"><label>API endpoint</label><input id="modelEndpoint" name="endpoint" value="${esc(s.endpoint)}" placeholder="https://api.example.com/v1/chat/completions" ${(s.provider||"kilo")==="kilo"?"readonly":""}></div><div class="field"><label>Model name</label><input id="modelName" name="model" value="${esc(s.model)}" placeholder="provider/model-name" ${(s.provider||"kilo")==="kilo"?"readonly":""}></div><div class="field ${(s.provider||"kilo")==="kilo"?"hidden":""}" id="modelKeyField"><label>API key (session only)</label><input name="apiKey" type="password" autocomplete="off" placeholder="Paste your API key"><span class="field-help">Key is not saved to project files or exported ZIPs. It is cleared when this tab's session ends.</span></div><div class="row"><button class="button primary" type="submit">Save provider settings</button><button class="button" type="button" data-action="test-model">Test connection</button><button class="button danger" type="button" data-action="clear-model">Clear key</button></div><div id="modelStatus" class="status-line">${sessionStorage.getItem('workdo-api-key')?'A key is set for this session.':'No API key set.'}</div></form></section>`;
     else if(settingsSection==='backend') content=`<section class="panel panel-pad"><h2 class="panel-title">Hosted backend connection</h2><p class="panel-subtitle">Connect an existing Supabase project to use hosted authentication and its Postgres Data API.</p><div class="callout warning">Use only a publishable key (or legacy anon key), never a service_role or secret key. Enable Row Level Security and create policies for every exposed table. The project URL is saved locally; the key and user session are kept in session storage for this tab only.</div><form id="supabaseSettingsForm" class="stack" style="max-width:620px;margin-top:17px"><div class="field"><label>Project URL</label><input name="supabaseUrl" value="${esc(s.supabaseUrl||'')}" placeholder="https://your-project.supabase.co"></div><div class="field"><label>Publishable / anon key</label><input name="supabaseKey" type="password" autocomplete="off" placeholder="sb_publishable_…"></div><div class="row"><button class="button primary" type="submit">Save connection</button><button class="button" type="button" data-action="test-supabase">Test connection</button><button class="button danger" type="button" data-action="clear-supabase">Clear keys</button></div><div id="supabaseStatus" class="status-line">${supabaseKey()?'A publishable key is configured for this session.':'No Supabase key configured.'}</div></form><div class="divider"></div><h3 class="panel-title">User authentication</h3>${authMarkup}<p class="field-help" style="margin-top:10px">Auth is provided by your Supabase project. Email confirmation and allowed redirect URLs must be configured in Supabase Dashboard.</p></section>`;
     else if(settingsSection==='data') content=`<section class="panel panel-pad"><h2 class="panel-title">Workspace data</h2><p class="panel-subtitle">Export a complete backup or restore it in another browser.</p><div class="row" style="margin:16px 0"><button class="button primary" data-action="backup-workspace">Download workspace backup</button><label class="button" for="restoreBackup">Restore backup</label><input id="restoreBackup" type="file" accept="application/json,.json" hidden></div><div class="divider"></div><div class="row-between"><div><b style="font-size:12px">Clear local workspace</b><p class="tiny">Permanently removes projects, drafts, assets, and local settings from this browser.</p></div><button class="button danger" data-action="clear-workspace">Clear data</button></div></section>`;
     else content=`<section class="panel panel-pad"><h2 class="panel-title">WorkDo</h2><p class="panel-subtitle">A local-first app builder and project workspace.</p><div class="list-row"><span class="list-icon">W</span><div><b>Version 0.2.0</b><small>Mobile-first web app · Android WebView compatible</small></div></div><div class="list-row"><span class="list-icon">◈</span><div><b>Data ownership</b><small>Projects and assets are stored locally in this browser.</small></div></div><div class="list-row"><span class="list-icon">⌘</span><div><b>Open source project</b><small><a href="https://github.com/coder6573-eng/WorkDo" target="_blank" rel="noopener">GitHub repository: coder6573-eng/WorkDo ↗</a></small></div></div></section>`;
@@ -277,18 +285,18 @@ When using a connected model, return JSON with exactly these string fields: inde
 Return complete file contents, no markdown fences.
 `; }
   async function callModel(messages) {
-    const key=sessionStorage.getItem('workdo-api-key');
-    if(!key) throw new Error('No model API key is set. Configure one in Settings → AI provider.');
-    const endpoint=state.settings.endpoint||'https://api.openai.com/v1/chat/completions';
-    const endpointCheck=Core.validateModelEndpoint(endpoint);
-    if(!endpointCheck.ok) throw new Error(endpointCheck.error);
+    const provider=state.settings.provider||'kilo';
+    const key=sessionStorage.getItem('workdo-api-key')||'';
+    const request=Core.buildModelRequest(state.settings,key,messages);
     const controller=typeof AbortController!=='undefined'?new AbortController():null;
     const timeout=controller?setTimeout(()=>controller.abort(),90000):null;
     try {
-      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`},body:JSON.stringify({model:state.settings.model||'gpt-4o-mini',messages,temperature:.3}),...(controller?{signal:controller.signal}:{})});
+      const response=await fetch(request.endpoint,{...request.init,...(controller?{signal:controller.signal}:{})});
       if(!response.ok) {
         const detail=(await response.text()).slice(0,180);
-        throw new Error(`Provider returned ${response.status}${detail?`: ${detail}`:''}`);
+        if(provider==='kilo'&&response.status===429) throw new Error('Kilo free-model rate limit reached. Wait before retrying; the anonymous allowance is shared by requests from this IP.');
+        if(provider==='kilo'&&response.status===404) throw new Error('Kilo could not find the Nemotron free route right now. Check the Kilo free-model catalogue and try again later.');
+        throw new Error('Provider returned '+response.status+(detail?': '+detail:''));
       }
       const data=await response.json();
       const content=data?.choices?.[0]?.message?.content;
@@ -425,9 +433,9 @@ Implement the change as a complete, verified vertical slice.`}]);
         else if(a==='export-remote-table'){const p=getProject(id),t=p?.remoteTables?.find(x=>x.name===action.dataset.table);if(t){const cols=Object.keys(t.rows?.[0]||{});const csv=[cols.join(','),...(t.rows||[]).map(row=>cols.map(c=>'"'+String(row[c]??'').replace(/"/g,'""')+'"').join(','))].join('\n');downloadText(`${t.name}.csv`,csv,'text/csv');}}
         else if(a==='add-remote-row'){modal(`Add row to ${action.dataset.table}`,`<form id="remoteRowForm" data-id="${id}" data-table="${esc(action.dataset.table)}" class="stack"><div class="field"><label>JSON object</label><textarea name="row" required style="min-height:180px;font-family:ui-monospace,monospace">{\n  \"name\": \"New record\"\n}</textarea></div><button class="button primary" type="submit">Insert row</button></form>`);}
         else if(a==='test-model'){testModel();}
-        else if(a==='clear-model'){sessionStorage.removeItem('workdo-api-key');$('#modelStatus').textContent='API key cleared from this session.';toast('Model key cleared.');}
+        else if(a==='clear-model'){sessionStorage.removeItem('workdo-api-key');const status=$('#modelStatus');if(status)status.textContent='Custom provider key cleared from this session.';toast('Model key cleared.');}
         else if(a==='backup-workspace'){downloadText('workdo-backup.json',JSON.stringify(state,null,2),'application/json');}
-        else if(a==='clear-workspace'){if(confirm('Clear all WorkDo data from this browser? Download a backup first if you need it.')){const fresh={projects:[],drafts:[],tasks:[],assets:[],sharedBackends:[],settings:{profile:'Workspace owner',theme:'light',endpoint:'https://api.openai.com/v1/chat/completions',model:'gpt-4o-mini',defaultMode:'deep',supabaseUrl:''},activity:[],trash:[],components:[],customSkills:[]};state=fresh;await saveState();sessionStorage.removeItem('workdo-api-key');sessionStorage.removeItem('workdo-supabase-key');sessionStorage.removeItem('workdo-supabase-token');sessionStorage.removeItem('workdo-supabase-user');toast('Workspace and session credentials cleared.');go('home');}}
+        else if(a==='clear-workspace'){if(confirm('Clear all WorkDo data from this browser? Download a backup first if you need it.')){const fresh={projects:[],drafts:[],tasks:[],assets:[],sharedBackends:[],settings:{profile:'Workspace owner',theme:'light',provider:'kilo',endpoint:'https://ai-gateway.kilo.ai/api/v1/chat/completions',model:'nvidia/nemotron-3-ultra-550b-a55b:free',defaultMode:'deep',supabaseUrl:''},activity:[],trash:[],components:[],customSkills:[]};state=fresh;await saveState();sessionStorage.removeItem('workdo-api-key');sessionStorage.removeItem('workdo-supabase-key');sessionStorage.removeItem('workdo-supabase-token');sessionStorage.removeItem('workdo-supabase-user');toast('Workspace and session credentials cleared.');go('home');}}
         else if(a==='new-version'){}
       }catch(err){console.error(err);toast(err.message||'Something went wrong.');}
     }
@@ -448,7 +456,23 @@ Implement the change as a complete, verified vertical slice.`}]);
       else if(form.id==='remoteTableForm'){const id=form.dataset.id,table=String(fd.get('table')).trim().replace(/[^a-zA-Z0-9_]/g,'');if(!table)throw new Error('Enter a valid table name.');updateProject(id,p=>({...p,remoteTables:[...(p.remoteTables||[]).filter(t=>t.name!==table),{name:table,rows:[],error:null}]}));closeModal();go(`editor/${id}?tab=backend`);toast('Remote table added. Refresh to load its rows.');}
       else if(form.id==='remoteRowForm'){const id=form.dataset.id,table=form.dataset.table;let row;try{row=JSON.parse(String(fd.get('row')));}catch(_){throw new Error('Enter valid JSON.');}if(!row||Array.isArray(row)||typeof row!=='object')throw new Error('The row must be a JSON object.');await supabaseRequest(`/rest/v1/${encodeURIComponent(table)}`,{method:'POST',headers:{'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(row)});closeModal();const rows=await supabaseRequest(`/rest/v1/${encodeURIComponent(table)}?select=*`);updateProject(id,p=>({...p,remoteTables:p.remoteTables.map(t=>t.name===table?{...t,rows,error:null}:t)}));toast('Remote row inserted.');render();}
       else if(form.id==='profileForm'){state.settings.profile=String(fd.get('profile')).trim()||'Workspace owner';state.settings.defaultMode=fd.get('defaultMode');await saveState();toast('Preferences saved.');}
-      else if(form.id==='modelForm'){state.settings.endpoint=String(fd.get('endpoint')).trim();state.settings.model=String(fd.get('model')).trim();if(fd.get('apiKey'))sessionStorage.setItem('workdo-api-key',String(fd.get('apiKey')));await saveState();$('#modelStatus').textContent=sessionStorage.getItem('workdo-api-key')?'Provider settings saved. Key is available for this session.':'Provider settings saved. No API key set.';toast('Provider settings saved.');}
+      else if(form.id==='modelForm'){
+        const provider=String(fd.get('provider')||'kilo');
+        state.settings.provider=provider;
+        if(provider==='kilo'){
+          state.settings.endpoint='https://ai-gateway.kilo.ai/api/v1/chat/completions';
+          state.settings.model='nvidia/nemotron-3-ultra-550b-a55b:free';
+          sessionStorage.removeItem('workdo-api-key');
+        }else{
+          state.settings.endpoint=String(fd.get('endpoint')).trim();
+          state.settings.model=String(fd.get('model')).trim();
+          if(fd.get('apiKey'))sessionStorage.setItem('workdo-api-key',String(fd.get('apiKey')).trim());
+        }
+        await saveState();
+        const status=$('#modelStatus');
+        if(status)status.textContent=provider==='kilo'?'Kilo Nemotron selected. No API key is used.':sessionStorage.getItem('workdo-api-key')?'Custom provider saved. Key is available for this session.':'Custom provider saved. Add an API key before testing.';
+        toast('Provider settings saved.');
+      }
       else if(form.id==='componentForm'){const prompt=String(fd.get('prompt'));const snippet=componentSnippet({name:'CustomBlock',description:prompt},prompt);$('#componentResult').innerHTML=`<div class="divider"></div><div class="row-between"><b class="panel-title">Generated component</b><button class="button small" data-action="copy-generated-component">Copy code</button></div><div class="component-preview"><div><span class="badge">Custom block</span><h2 style="margin:12px 0">${esc(prompt.slice(0,50))}</h2><p class="muted">Preview of your generated UI block.</p><button class="button primary">Action</button></div></div><pre class="component-code" id="generatedComponentCode">${esc(snippet)}</pre>`;window.__generatedComponent=snippet;}
       else if(form.id==='chatForm'){const id=form.dataset.id,message=String(fd.get('message')).trim();if(!message)return;render();try{await runChat(id,message);}catch(err){updateProject(id,p=>({...p,messages:[...p.messages,{id:uid('msg'),role:'user',text:message,createdAt:new Date().toISOString()},{id:uid('msg'),role:'assistant',text:`I couldn't apply that model edit: ${err.message}`,createdAt:new Date().toISOString()}]}));render();}}
       else if(form.id==='generalTaskForm'){await createGeneralTask(String(fd.get('type')),String(fd.get('name')).trim(),String(fd.get('prompt')).trim());}
@@ -461,6 +485,13 @@ Implement the change as a complete, verified vertical slice.`}]);
     const t=e.target;
     if(t.id==='assetUpload'&&t.files?.length){for(const file of [...t.files]){if(file.size>20*1024*1024){toast(`${file.name} is larger than 20 MB.`);continue;}const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file);});const type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'other';state.assets.push({id:uid('asset'),name:file.name,type,size:file.size,mime:file.type,data,createdAt:new Date().toISOString()});}await saveState();render();toast('Assets uploaded.');}
     if(t.id==='deviceSelect'){const d=$('#previewDevice');if(d){d.className='preview-device'+(t.value==='desktop'?'':` ${t.value}`);}}
+    if(t.id==='modelProvider'){
+      const kilo=t.value==='kilo',endpoint=$('#modelEndpoint'),model=$('#modelName'),keyField=$('#modelKeyField');
+      if(endpoint){endpoint.value=kilo?'https://ai-gateway.kilo.ai/api/v1/chat/completions':(state.settings.provider==='custom'?state.settings.endpoint:'https://api.openai.com/v1/chat/completions');endpoint.readOnly=kilo;}
+      if(model){model.value=kilo?'nvidia/nemotron-3-ultra-550b-a55b:free':(state.settings.provider==='custom'?state.settings.model:'gpt-4o-mini');model.readOnly=kilo;}
+      if(keyField)keyField.classList.toggle('hidden',kilo);
+      const status=$('#modelStatus');if(status)status.textContent=kilo?'Keyless Kilo free model selected.':'Custom provider requires an API key.';
+    }
     if(t.id==='restoreBackup'&&t.files?.[0]){
       try{
         const file=t.files[0];

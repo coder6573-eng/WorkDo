@@ -64,7 +64,7 @@ test('service worker caches the local app shell and only falls back for navigati
   assert.match(worker, /cache\.addAll\(SHELL_FILES\)/);
   assert.match(worker, /request\.mode === 'navigate'/);
   assert.match(worker, /Response\.error\(\)/);
-  assert.match(worker, /workdo-shell-v2/);
+  assert.match(worker, /workdo-shell-v3/);
 });
 
 

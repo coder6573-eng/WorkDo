@@ -35,6 +35,19 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const endpoint = 'https://ai-gateway.kilo.ai/api/v1/chat/completions';
+          const preflight = await fetch(endpoint, {
+            method: 'OPTIONS',
+            headers: {
+              Origin: 'null',
+              'Access-Control-Request-Method': 'POST',
+              'Access-Control-Request-Headers': 'content-type'
+            }
+          });
+          const allowedOrigin = preflight.headers.get('access-control-allow-origin');
+          if (!preflight.ok || !(allowedOrigin === '*' || allowedOrigin === 'null')) {
+            throw new Error('Browser CORS preflight failed: HTTP ' + preflight.status + ', allow-origin=' + String(allowedOrigin));
+          }
+          console.log('Browser CORS preflight passed. Allow-Origin:', allowedOrigin);
           const response = await fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

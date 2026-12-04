@@ -137,8 +137,8 @@ public class MainActivity extends Activity {
             throw new IllegalArgumentException("Only the configured Kilo free model is permitted.");
         }
         JSONArray messages = body.optJSONArray("messages");
-        if (messages == null || messages.length() == 0 || messages.length() > 50) {
-            throw new IllegalArgumentException("The model request must contain between 1 and 50 messages.");
+        if (messages == null || messages.length() == 0 || messages.length() > 100) {
+            throw new IllegalArgumentException("The model request must contain between 1 and 100 messages.");
         }
         int totalChars = 0;
         for (int i = 0; i < messages.length(); i++) {

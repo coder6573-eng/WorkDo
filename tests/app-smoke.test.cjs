@@ -82,3 +82,10 @@ test('project creation and chat edits use the keyless provider by default', () =
   assert.match(app, /if\(\(state\.settings\.provider\|\|'kilo'\)==='kilo'\|\|key\)/);
   assert.match(app, /Use offline starter instead/);
 });
+
+test('provider connection test can use unsaved settings from the form', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /async function callModel\(messages, settingsOverride=null, keyOverride=null\)/);
+  assert.match(app, /const fd=new FormData\(form\)/);
+  assert.match(app, /callModel\(\[\{role:'user',content:'Reply with exactly: WorkDo connection successful\.'\}\],settings,key\)/);
+});

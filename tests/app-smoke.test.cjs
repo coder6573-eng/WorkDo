@@ -64,7 +64,7 @@ test('service worker caches the local app shell and only falls back for navigati
   assert.match(worker, /cache\.addAll\(SHELL_FILES\)/);
   assert.match(worker, /request\.mode === 'navigate'/);
   assert.match(worker, /Response\.error\(\)/);
-  assert.match(worker, /workdo-shell-v1/);
+  assert.match(worker, /workdo-shell-v2/);
 });
 
 
@@ -73,4 +73,19 @@ test('PWA manifest is valid and configured for standalone installation', () => {
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, './');
   assert.ok(manifest.icons.some(icon => icon.src === './icon.svg'));
+});
+
+test('project creation and chat edits use the keyless provider by default', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /async function generateDraftWithModel/);
+  assert.match(app, /Generate with Kilo Nemotron/);
+  assert.match(app, /if\(\(state\.settings\.provider\|\|'kilo'\)==='kilo'\|\|key\)/);
+  assert.match(app, /Use offline starter instead/);
+});
+
+test('provider connection test can use unsaved settings from the form', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /async function callModel\(messages, settingsOverride=null, keyOverride=null\)/);
+  assert.match(app, /const fd=new FormData\(form\)/);
+  assert.match(app, /callModel\(\[\{role:'user',content:'Reply with exactly: WorkDo connection successful\.'\}\],settings,key\)/);
 });

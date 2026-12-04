@@ -11,7 +11,8 @@ Open `index.html` in a modern browser or serve this directory with any static fi
 - Prompt-to-project flow with editable requirements before generation
 - Offline starter generation for responsive web and mobile-first web apps
 - Installable PWA shell with a versioned offline cache for the WorkDo workspace
-- Optional OpenAI-compatible model provider for project code edits and selected general tasks
+- Keyless Kilo Gateway Nemotron 3 Ultra free model for project code edits and selected general tasks (no API key required; subject to gateway and upstream availability)
+- Optional custom OpenAI-compatible model provider for users with their own API endpoint and API key
 - Project lifecycle: search, favorites, duplicate, trash, restore, and permanent delete
 - Editor with sandboxed preview, desktop/tablet/mobile sizing, file tree, and source editor
 - 18 web and 6 mobile-first templates
@@ -32,7 +33,7 @@ Open `index.html` in a modern browser or serve this directory with any static fi
 
 Projects, tables, versions, settings, and assets are stored in IndexedDB (with localStorage fallback). This is local browser storage, not a secure hosted database or multi-user workspace. Local tables are for development and personal testing only.
 
-Without a configured model provider, project generation uses the built-in offline starter engine. To use model-backed code edits, open Settings → AI provider and enter an OpenAI-compatible endpoint, model, and API key. The key is kept in session storage and is not included in project exports. A browser-held API key is visible to the browser environment; use a server-side proxy for any public deployment.
+New workspaces use Kilo Gateway's keyless free Nemotron 3 Ultra route (nvidia/nemotron-3-ultra-550b-a55b:free) through its OpenAI-compatible API. No Kilo API key or account is required for eligible free models. Anonymous access is limited to 200 requests per hour per IP and upstream provider limits may also apply. NVIDIA describes its free Ultra endpoint as trial use and says prompts/outputs may be logged and used to improve its products; do not send personal, private, or confidential data. You can switch to a custom OpenAI-compatible provider in Settings → AI provider. Custom keys are kept in session storage and are not included in project exports. A browser-held API key is visible to the browser environment; use a server-side proxy for any public deployment.
 
 An existing Supabase project can optionally provide hosted authentication and access to existing Postgres tables through its Data API. Use only a publishable key (or legacy anon key), never a `service_role` or secret key. Enable Row Level Security and create appropriate policies on every exposed table. WorkDo does not create Supabase projects, deploy Edge Functions, or manage server-side secrets automatically.
 

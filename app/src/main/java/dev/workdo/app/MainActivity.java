@@ -113,8 +113,7 @@ public class MainActivity extends Activity {
                         final String id = requestId;
                         final String requestBody = body.toString();
                         modelExecutor.execute(() -> {
-                            JSONObject result = performKiloRequest(id, requestBody);
-                            String serialized = result.toString();
+                            String serialized = performKiloRequest(id, requestBody);
                             mainHandler.post(() -> {
                                 try {
                                     replyProxy.postMessage(serialized);
@@ -158,7 +157,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private JSONObject performKiloRequest(String requestId, String requestBody) {
+    private String performKiloRequest(String requestId, String requestBody) {
         HttpURLConnection connection = null;
         try {
             URL url = new URL(KILO_ENDPOINT);

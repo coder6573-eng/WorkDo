@@ -74,3 +74,11 @@ test('PWA manifest is valid and configured for standalone installation', () => {
   assert.equal(manifest.start_url, './');
   assert.ok(manifest.icons.some(icon => icon.src === './icon.svg'));
 });
+
+test('project creation and chat edits use the keyless provider by default', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /async function generateDraftWithModel/);
+  assert.match(app, /Generate with Kilo Nemotron/);
+  assert.match(app, /if\(\(state\.settings\.provider\|\|'kilo'\)==='kilo'\|\|key\)/);
+  assert.match(app, /Use offline starter instead/);
+});

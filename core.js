@@ -145,7 +145,12 @@
     if (!model) throw new Error('Enter a model name.');
     const headers = { 'Content-Type': 'application/json' };
     if (provider === 'custom') headers.Authorization = 'Bearer ' + String(key).trim();
-    return { endpoint: endpointCheck.url, init: { method: 'POST', headers, body: JSON.stringify({ model, messages, temperature: 0.3 }) } };
+    const payload = { model, messages, temperature: 0.3 };
+    if (provider === 'kilo') {
+      payload.reasoning_effort = 'none';
+      payload.chat_template_kwargs = { enable_thinking: false };
+    }
+    return { endpoint: endpointCheck.url, init: { method: 'POST', headers, body: JSON.stringify(payload) } };
   }
 
   function validateProjectPrompt(prompt) {

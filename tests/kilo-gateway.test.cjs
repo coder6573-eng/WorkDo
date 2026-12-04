@@ -39,3 +39,11 @@ test('AI provider UI exposes keyless Kilo as the default and a custom option', (
   assert.match(app, /Custom OpenAI-compatible provider \(API key required\)/);
   assert.match(app, /NVIDIA marks its free Ultra endpoint as trial use/);
 });
+
+test('Kilo requests use the Android native bridge rather than browser CORS', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /function callKiloNative\(requestBody\)/);
+  assert.match(app, /window\.WorkDoNative/);
+  assert.match(app, /does not expose browser CORS/);
+  assert.match(app, /data=await callKiloNative\(request\.init\.body\)/);
+});

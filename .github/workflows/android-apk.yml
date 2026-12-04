@@ -29,6 +29,31 @@ jobs:
           node --check sw.js
           node --test tests/*.test.cjs
 
+      - name: Probe keyless Kilo Nemotron endpoint
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          const endpoint = 'https://ai-gateway.kilo.ai/api/v1/chat/completions';
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+              messages: [{ role: 'user', content: 'Reply with exactly: WORKDO_KEYLESS_GATEWAY_OK' }],
+              max_tokens: 32,
+              temperature: 0
+            })
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error('Kilo gateway returned HTTP ' + response.status + ': ' + JSON.stringify(payload).slice(0, 500));
+          const message = payload?.choices?.[0]?.message;
+          const output = typeof message?.content === 'string' ? message.content : (typeof message?.reasoning === 'string' ? message.reasoning : '');
+          if (!output.trim()) throw new Error('Kilo returned an empty completion: ' + JSON.stringify(payload).slice(0, 500));
+          console.log('Keyless Nemotron gateway responded. Model:', payload.model || 'not reported');
+          console.log('Completion:', output.slice(0, 120));
+          NODE
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:

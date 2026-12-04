@@ -13,6 +13,8 @@ test('Kilo Nemotron request is keyless and pinned to the free model', () => {
   const body = JSON.parse(request.init.body);
   assert.equal(body.model, 'nvidia/nemotron-3-ultra-550b-a55b:free');
   assert.deepEqual(body.messages, [{ role: 'user', content: 'hello' }]);
+  assert.equal(body.reasoning_effort, 'none');
+  assert.deepEqual(body.chat_template_kwargs, { enable_thinking: false });
 });
 
 test('custom OpenAI-compatible providers still require and send a key', () => {

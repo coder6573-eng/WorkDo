@@ -198,7 +198,7 @@
       : `<form id="supabaseAuthForm" class="stack" style="max-width:520px;margin-top:12px"><div class="field"><label>Email</label><input name="email" type="email" required placeholder="you@example.com"></div><div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div><div class="row"><button class="button primary" type="submit">Sign in</button><button class="button" type="button" data-action="supabase-signup">Create account</button></div></form>`;
     let content='';
     if(settingsSection==='general') content=`<section class="panel panel-pad"><h2 class="panel-title">Workspace profile</h2><form id="profileForm" class="stack" style="max-width:540px;margin-top:15px"><div class="field"><label>Display name</label><input name="profile" value="${esc(s.profile||'Workspace owner')}"></div><div class="field"><label>Default build mode</label><select name="defaultMode"><option value="deep" ${s.defaultMode==='deep'?'selected':''}>Deep Build</option><option value="fast" ${s.defaultMode==='fast'?'selected':''}>Fast Build</option></select></div><button class="button primary" type="submit">Save preferences</button></form><div class="divider"></div><h3 class="panel-title">Appearance</h3><p class="panel-subtitle">WorkDo currently uses the light workspace theme.</p><span class="badge">Light theme</span></section>`;
-    else if(settingsSection==='ai') content=`<section class="panel panel-pad"><h2 class="panel-title">AI model provider</h2><p class="panel-subtitle">Use Kilo Gateway Nemotron 3 Ultra for free without an API key, or connect your own OpenAI-compatible provider.</p><div class="callout success" style="margin-bottom:12px"><b>Kilo Gateway · free and keyless</b><br>Nemotron 3 Ultra. Anonymous requests are limited to 200 per hour per IP; upstream availability can vary.</div><div class="callout warning">NVIDIA marks its free Ultra endpoint as trial use. Prompts and outputs may be logged and used to improve NVIDIA products. Do not send passwords, personal information, private project data, or other confidential content.</div><div class="callout warning">Security note: entering an API key into a browser app exposes it to this browser environment. Do not use a key with access to sensitive or high-cost resources. A server-side proxy is safer for a public deployment.</div><form id="modelForm" class="stack" style="max-width:620px;margin-top:17px"><div class="field"><label>Provider</label><select name="provider" id="modelProvider"><option value="kilo" ${(s.provider||"kilo")==="kilo"?"selected":""}>Kilo Gateway — Nemotron 3 Ultra (free, keyless)</option><option value="custom" ${s.provider==="custom"?"selected":""}>Custom OpenAI-compatible provider (API key required)</option></select></div><div class="field"><label>API endpoint</label><input id="modelEndpoint" name="endpoint" value="${esc(s.endpoint)}" placeholder="https://api.example.com/v1/chat/completions" ${(s.provider||"kilo")==="kilo"?"readonly":""}></div><div class="field"><label>Model name</label><input id="modelName" name="model" value="${esc(s.model)}" placeholder="provider/model-name" ${(s.provider||"kilo")==="kilo"?"readonly":""}></div><div class="field ${(s.provider||"kilo")==="kilo"?"hidden":""}" id="modelKeyField"><label>API key (session only)</label><input name="apiKey" type="password" autocomplete="off" placeholder="Paste your API key"><span class="field-help">Key is not saved to project files or exported ZIPs. It is cleared when this tab's session ends.</span></div><div class="row"><button class="button primary" type="submit">Save provider settings</button><button class="button" type="button" data-action="test-model">Test connection</button><button class="button danger" type="button" data-action="clear-model">Clear key</button></div><div id="modelStatus" class="status-line">${(s.provider||'kilo')==='kilo'?'Kilo Nemotron selected. No API key is needed.':sessionStorage.getItem('workdo-api-key')?'A custom provider key is set for this session.':'No custom API key set.'}</div></form></section>`;
+    else if(settingsSection==='ai') content=`<section class="panel panel-pad"><h2 class="panel-title">AI model provider</h2><p class="panel-subtitle">Use Kilo Gateway Nemotron 3 Ultra for free without an API key, or connect your own OpenAI-compatible provider.</p><div class="callout success" style="margin-bottom:12px"><b>Kilo Gateway · free and keyless</b><br>Nemotron 3 Ultra. Anonymous requests are limited to 200 per hour per IP; upstream availability can vary.</div><div class="callout warning">Kilo does not provide browser CORS for this endpoint. The Android APK uses a restricted native bridge; browser-only use requires a same-origin proxy.</div><div class="callout warning">NVIDIA marks its free Ultra endpoint as trial use. Prompts and outputs may be logged and used to improve NVIDIA products. Do not send passwords, personal information, private project data, or other confidential content.</div><div class="callout warning">Security note: entering an API key into a browser app exposes it to this browser environment. Do not use a key with access to sensitive or high-cost resources. A server-side proxy is safer for a public deployment.</div><form id="modelForm" class="stack" style="max-width:620px;margin-top:17px"><div class="field"><label>Provider</label><select name="provider" id="modelProvider"><option value="kilo" ${(s.provider||"kilo")==="kilo"?"selected":""}>Kilo Gateway — Nemotron 3 Ultra (free, keyless)</option><option value="custom" ${s.provider==="custom"?"selected":""}>Custom OpenAI-compatible provider (API key required)</option></select></div><div class="field"><label>API endpoint</label><input id="modelEndpoint" name="endpoint" value="${esc(s.endpoint)}" placeholder="https://api.example.com/v1/chat/completions" ${(s.provider||"kilo")==="kilo"?"readonly":""}></div><div class="field"><label>Model name</label><input id="modelName" name="model" value="${esc(s.model)}" placeholder="provider/model-name" ${(s.provider||"kilo")==="kilo"?"readonly":""}></div><div class="field ${(s.provider||"kilo")==="kilo"?"hidden":""}" id="modelKeyField"><label>API key (session only)</label><input name="apiKey" type="password" autocomplete="off" placeholder="Paste your API key"><span class="field-help">Key is not saved to project files or exported ZIPs. It is cleared when this tab's session ends.</span></div><div class="row"><button class="button primary" type="submit">Save provider settings</button><button class="button" type="button" data-action="test-model">Test connection</button><button class="button danger" type="button" data-action="clear-model">Clear key</button></div><div id="modelStatus" class="status-line">${(s.provider||'kilo')==='kilo'?'Kilo Nemotron selected. No API key is needed.':sessionStorage.getItem('workdo-api-key')?'A custom provider key is set for this session.':'No custom API key set.'}</div></form></section>`;
     else if(settingsSection==='backend') content=`<section class="panel panel-pad"><h2 class="panel-title">Hosted backend connection</h2><p class="panel-subtitle">Connect an existing Supabase project to use hosted authentication and its Postgres Data API.</p><div class="callout warning">Use only a publishable key (or legacy anon key), never a service_role or secret key. Enable Row Level Security and create policies for every exposed table. The project URL is saved locally; the key and user session are kept in session storage for this tab only.</div><form id="supabaseSettingsForm" class="stack" style="max-width:620px;margin-top:17px"><div class="field"><label>Project URL</label><input name="supabaseUrl" value="${esc(s.supabaseUrl||'')}" placeholder="https://your-project.supabase.co"></div><div class="field"><label>Publishable / anon key</label><input name="supabaseKey" type="password" autocomplete="off" placeholder="sb_publishable_…"></div><div class="row"><button class="button primary" type="submit">Save connection</button><button class="button" type="button" data-action="test-supabase">Test connection</button><button class="button danger" type="button" data-action="clear-supabase">Clear keys</button></div><div id="supabaseStatus" class="status-line">${supabaseKey()?'A publishable key is configured for this session.':'No Supabase key configured.'}</div></form><div class="divider"></div><h3 class="panel-title">User authentication</h3>${authMarkup}<p class="field-help" style="margin-top:10px">Auth is provided by your Supabase project. Email confirmation and allowed redirect URLs must be configured in Supabase Dashboard.</p></section>`;
     else if(settingsSection==='data') content=`<section class="panel panel-pad"><h2 class="panel-title">Workspace data</h2><p class="panel-subtitle">Export a complete backup or restore it in another browser.</p><div class="row" style="margin:16px 0"><button class="button primary" data-action="backup-workspace">Download workspace backup</button><label class="button" for="restoreBackup">Restore backup</label><input id="restoreBackup" type="file" accept="application/json,.json" hidden></div><div class="divider"></div><div class="row-between"><div><b style="font-size:12px">Clear local workspace</b><p class="tiny">Permanently removes projects, drafts, assets, and local settings from this browser.</p></div><button class="button danger" data-action="clear-workspace">Clear data</button></div></section>`;
     else content=`<section class="panel panel-pad"><h2 class="panel-title">WorkDo</h2><p class="panel-subtitle">A local-first app builder and project workspace.</p><div class="list-row"><span class="list-icon">W</span><div><b>Version 0.2.0</b><small>Mobile-first web app · Android WebView compatible</small></div></div><div class="list-row"><span class="list-icon">◈</span><div><b>Data ownership</b><small>Projects and assets are stored locally in this browser.</small></div></div><div class="list-row"><span class="list-icon">⌘</span><div><b>Open source project</b><small><a href="https://github.com/coder6573-eng/WorkDo" target="_blank" rel="noopener">GitHub repository: coder6573-eng/WorkDo ↗</a></small></div></div></section>`;
@@ -314,29 +314,59 @@ Act as a product engineer, not a one-shot code generator. Turn the user's reques
 When using a connected model, return JSON with exactly these string fields: index.html, styles.css, app.js.
 Return complete file contents, no markdown fences.
 `; }
+  function callKiloNative(requestBody) {
+    const bridge=window.WorkDoNative;
+    if(!bridge||typeof bridge.postMessage!=='function'||typeof bridge.addEventListener!=='function') return Promise.reject(new Error('The Kilo free gateway does not expose browser CORS for this app. Use the WorkDo Android APK for its native keyless bridge, or connect a same-origin proxy for browser use.'));
+    return new Promise((resolve,reject)=>{
+      const requestId=uid('kilo');
+      let timer=null;
+      const cleanup=()=>{if(timer)clearTimeout(timer);try{bridge.removeEventListener('message',onMessage);}catch(_){}};
+      const onMessage=event=>{
+        let result;try{result=JSON.parse(event.data);}catch(_){return;}
+        if(!result||result.id!==requestId)return;
+        cleanup();
+        if(!result.ok){
+          let detail='HTTP '+result.status;
+          try{const payload=JSON.parse(result.body||'{}');detail=payload?.error?.message||payload?.message||detail;}catch(_){}
+          if(result.status===429)reject(new Error('Kilo free-model rate limit reached (200 requests per hour per IP). Wait before retrying.'));
+          else reject(new Error('Kilo Gateway error: '+detail));
+          return;
+        }
+        try{resolve(JSON.parse(result.body));}catch(_){reject(new Error('Kilo Gateway returned invalid JSON.'));}
+      };
+      timer=setTimeout(()=>{cleanup();reject(new Error('Kilo request timed out after 90 seconds.'));},90000);
+      bridge.addEventListener('message',onMessage);
+      try{bridge.postMessage(JSON.stringify({type:'kilo',id:requestId,body:JSON.parse(requestBody)}));}
+      catch(error){cleanup();reject(error);}
+    });
+  }
+
   async function callModel(messages, settingsOverride=null, keyOverride=null) {
     const settings=settingsOverride||state.settings;
     const provider=settings.provider||'kilo';
     const key=keyOverride===null?(sessionStorage.getItem('workdo-api-key')||''):String(keyOverride||'');
     const request=Core.buildModelRequest(settings,key,messages);
-    const controller=typeof AbortController!=='undefined'?new AbortController():null;
+    const controller=provider==='kilo'?null:(typeof AbortController!=='undefined'?new AbortController():null);
     const timeout=controller?setTimeout(()=>controller.abort(),90000):null;
     try {
-      const response=await fetch(request.endpoint,{...request.init,...(controller?{signal:controller.signal}:{})});
-      if(!response.ok) {
-        const detail=(await response.text()).slice(0,180);
-        if(provider==='kilo'&&response.status===429) throw new Error('Kilo free-model rate limit reached. Wait before retrying; the anonymous allowance is shared by requests from this IP.');
-        if(provider==='kilo'&&response.status===404) throw new Error('Kilo could not find the Nemotron free route right now. Check the Kilo free-model catalogue and try again later.');
-        throw new Error('Provider returned '+response.status+(detail?': '+detail:''));
+      let data;
+      if(provider==='kilo'){
+        data=await callKiloNative(request.init.body);
+      }else{
+        const response=await fetch(request.endpoint,{...request.init,...(controller?{signal:controller.signal}:{})});
+        if(!response.ok){
+          const detail=(await response.text()).slice(0,180);
+          throw new Error('Provider returned '+response.status+(detail?': '+detail:''));
+        }
+        data=await response.json();
       }
-      const data=await response.json();
       const content=data?.choices?.[0]?.message?.content;
       if(typeof content!=='string'||!content.trim()) throw new Error('The model provider returned an empty or unsupported response.');
       return content;
-    } catch(error) {
-      if(error?.name==='AbortError') throw new Error('The model request timed out after 90 seconds. Existing project files were kept.');
+    }catch(error){
+      if(error?.name==='AbortError')throw new Error('The model request timed out after 90 seconds. Existing project files were kept.');
       throw error;
-    } finally { if(timeout) clearTimeout(timeout); }
+    }finally{if(timeout)clearTimeout(timeout);}
   }
   async function runChat(id,message) {
     const p=getProject(id);

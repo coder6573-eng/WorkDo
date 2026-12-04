@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'workdo-shell-v1';
+const CACHE_NAME = 'workdo-shell-v2';
 const SHELL_FILES = ['./', './index.html', './styles.css', './core.js', './app.js', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_FILES)).then(() => self.skipWaiting()));

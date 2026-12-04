@@ -2,7 +2,7 @@ name: Build WorkDo APK
 
 on:
   push:
-    branches: [main, feat/kilo-nemotron-keyless, fix/kilo-native-webview-bridge]
+    branches: [main, feat/kilo-nemotron-keyless, fix/kilo-native-webview-bridge, fix/nemotron-disable-thinking]
   pull_request:
     branches: [main]
   workflow_dispatch:
